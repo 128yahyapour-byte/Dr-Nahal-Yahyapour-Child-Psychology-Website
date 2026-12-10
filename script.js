@@ -90,13 +90,37 @@
     return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
   });
 
+  const clearPreparedMessage = () => {
+    whatsappActions.hidden = true;
+    note.hidden = true;
+    note.textContent = "";
+  };
+
+  form.addEventListener("invalid", (event) => {
+    whatsappActions.hidden = true;
+    note.hidden = false;
+    note.textContent = event.target === phoneField
+      ? "لطفاً شماره تماس را وارد یا اصلاح کنید."
+      : "لطفاً نام والد را وارد کنید.";
+  }, true);
+
+  form.querySelectorAll("input").forEach((input) => {
+    input.addEventListener("input", () => {
+      if (input === phoneField) phoneField.setCustomValidity("");
+      clearPreparedMessage();
+    });
+  });
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    clearPreparedMessage();
     const data = new FormData(form);
-    const phone = normalizeDigits(data.get("phone")).replace(/[\s().-]/g, "");
+    const phone = normalizeDigits(data.get("phone") || "").replace(/[\s().-]/g, "");
 
     if (!/^\+?\d{7,15}$/.test(phone)) {
       phoneField.setCustomValidity("لطفاً شماره تماس را به‌صورت معتبر وارد کنید.");
+      note.textContent = "شماره تماس معتبر نیست؛ فقط شماره و پیش‌شماره را وارد کنید.";
+      note.hidden = false;
       phoneField.reportValidity();
       return;
     }
@@ -111,10 +135,9 @@
     whatsappLink.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(preparedMessage)}`;
     whatsappActions.hidden = false;
     note.textContent = "پیام آماده شد. برای باز کردن واتس‌اپ روی دکمه‌ی زیر بزنید؛ ارسال نهایی را در واتس‌اپ انجام دهید.";
+    note.hidden = false;
     whatsappLink.focus();
   });
-
-  phoneField.addEventListener("input", () => phoneField.setCustomValidity(""));
 
   copyMessageButton.addEventListener("click", async () => {
     try {

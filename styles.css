@@ -780,6 +780,10 @@ textarea {
   text-align: center;
 }
 
+.form-note[hidden] {
+  display: none;
+}
+
 /* Footer */
 .site-footer {
   background: var(--ink);
