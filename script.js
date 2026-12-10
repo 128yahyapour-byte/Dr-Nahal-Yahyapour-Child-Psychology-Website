@@ -1,7 +1,7 @@
 (() => {
   document.documentElement.classList.add("js");
 
-  // Booking form: opens WhatsApp with the request filled in.
+  // Booking form: creates a WhatsApp link after an explicit user action.
   const WHATSAPP_NUMBER = "989358424402";
 
   const header = document.querySelector(".site-header");
@@ -76,26 +76,65 @@
     revealItems.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // Booking form
+  // Booking form: prepare the message first, then let the user open WhatsApp directly.
   const form = document.getElementById("booking-form");
+  const phoneField = document.getElementById("phone");
+  const whatsappActions = document.getElementById("whatsapp-actions");
+  const whatsappLink = document.getElementById("whatsapp-link");
+  const copyMessageButton = document.getElementById("copy-message");
   const note = document.getElementById("form-note");
+  let preparedMessage = "";
+
+  const normalizeDigits = (value) => value.replace(/[۰-۹٠-٩]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(form);
-    const text = [
+    const phone = normalizeDigits(data.get("phone")).replace(/[\s().-]/g, "");
+
+    if (!/^\+?\d{7,15}$/.test(phone)) {
+      phoneField.setCustomValidity("لطفاً شماره تماس را به‌صورت معتبر وارد کنید.");
+      phoneField.reportValidity();
+      return;
+    }
+
+    phoneField.setCustomValidity("");
+    preparedMessage = [
       "درخواست رزرو وقت مشاوره",
-      `نام والد: ${data.get("parent")}`,
-      `سن کودک: ${data.get("age")}`,
-      `شماره تماس: ${data.get("phone")}`,
-      `توضیح: ${data.get("message") || "-"}`,
+      `نام والد: ${data.get("parent").trim()}`,
+      `شماره تماس: ${phone}`,
     ].join("\n");
 
-    window.open(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener"
-    );
-    note.textContent = "پیام آماده شد و در واتس‌اپ باز می‌شود. لطفاً آن را ارسال کنید.";
-    form.reset();
+    whatsappLink.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(preparedMessage)}`;
+    whatsappActions.hidden = false;
+    note.textContent = "پیام آماده شد. برای باز کردن واتس‌اپ روی دکمه‌ی زیر بزنید؛ ارسال نهایی را در واتس‌اپ انجام دهید.";
+    whatsappLink.focus();
+  });
+
+  phoneField.addEventListener("input", () => phoneField.setCustomValidity(""));
+
+  copyMessageButton.addEventListener("click", async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(preparedMessage);
+      } else {
+        const copyField = document.createElement("textarea");
+        copyField.value = preparedMessage;
+        copyField.setAttribute("readonly", "");
+        copyField.style.position = "fixed";
+        copyField.style.opacity = "0";
+        document.body.append(copyField);
+        copyField.select();
+        const copied = document.execCommand("copy");
+        copyField.remove();
+        if (!copied) throw new Error("Clipboard is unavailable");
+      }
+      note.textContent = "متن پیام کپی شد؛ می‌توانید آن را در واتس‌اپ جای‌گذاری کنید.";
+    } catch {
+      note.textContent = "کپی خودکار در این مرورگر در دسترس نیست؛ از دکمه‌ی ادامه در واتس‌اپ استفاده کنید.";
+    }
   });
 })();

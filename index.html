@@ -251,8 +251,8 @@
         <div class="contact-info reveal">
           <h2 class="section-title">اولین گام را بردارید</h2>
           <p>
-            فرم را پر کنید تا پیامی آماده شود که در واتس‌اپ برای دکتر یحیی‌پور ارسال می‌کنید.
-            اطلاعات شما در این سایت ذخیره نمی‌شود.
+            نام و شماره تماس را وارد کنید تا پیام کوتاهی در واتس‌اپ آماده شود. اطلاعات در این سایت ذخیره نمی‌شود و ارسال نهایی با خود شماست.
+            لطفاً جزئیات یا اطلاعات حساس کودک را در پیام اولیه ننویسید.
           </p>
           <ul class="contact-list">
             <li>
@@ -272,19 +272,15 @@
             <input id="parent-name" name="parent" type="text" required autocomplete="name">
           </div>
           <div class="field">
-            <label for="child-age">سن کودک</label>
-            <input id="child-age" name="age" type="text" inputmode="numeric" placeholder="مثلاً ۶ سال" required>
-          </div>
-          <div class="field">
             <label for="phone">شماره تماس</label>
-            <input id="phone" name="phone" type="tel" dir="ltr" required autocomplete="tel">
+            <input id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" required autocomplete="tel" placeholder="مثلاً ۰۹۳۵۸۴۲۴۴۰۲">
           </div>
-          <div class="field">
-            <label for="message">توضیح کوتاه</label>
-            <textarea id="message" name="message" rows="4"></textarea>
+          <button type="submit" class="btn btn-primary btn-block">آماده‌سازی پیام واتس‌اپ</button>
+          <div class="whatsapp-actions" id="whatsapp-actions" hidden>
+            <p class="form-note" id="form-note" role="status"></p>
+            <a class="btn btn-primary btn-block" id="whatsapp-link" href="#" target="_blank" rel="noopener noreferrer">ادامه در واتس‌اپ</a>
+            <button type="button" class="btn btn-ghost btn-block" id="copy-message">کپی متن پیام</button>
           </div>
-          <button type="submit" class="btn btn-primary btn-block">ارسال از طریق واتس‌اپ</button>
-          <p class="form-note" id="form-note" role="status"></p>
         </form>
       </div>
     </section>

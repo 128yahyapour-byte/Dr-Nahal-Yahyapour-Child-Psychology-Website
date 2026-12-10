@@ -719,6 +719,14 @@ textarea {
   color: var(--sage-deep);
 }
 
+.contact-form .btn {
+  width: 100%;
+}
+
+.contact-form .btn-ghost {
+  color: var(--sage-deep);
+}
+
 .contact-form {
   background: var(--paper);
   padding: 36px;
@@ -756,8 +764,17 @@ textarea {
   box-shadow: 0 0 0 5px rgba(140, 197, 164, 0.3);
 }
 
+.whatsapp-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.whatsapp-actions[hidden] {
+  display: none;
+}
+
 .form-note {
-  min-height: 1.5em;
+  margin: 0;
   font-weight: 600;
   color: var(--sage-deep);
   text-align: center;
