@@ -61,11 +61,27 @@
     items.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // Booking form (front-end only: no server yet, so it just confirms the input)
+  // Booking form: opens WhatsApp with the request filled in.
+  // WHATSAPP_NUMBER is in international format without "+" (e.g. 989120000000).
+  const WHATSAPP_NUMBER = "989358424402";
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const name = form.parent.value.trim();
-    note.textContent = `ممنون ${name}، درخواست شما ثبت شد. به‌زودی با شما تماس گرفته می‌شود.`;
+    const data = new FormData(form);
+    const text = [
+      "درخواست رزرو وقت مشاوره",
+      `نام والد: ${data.get("parent")}`,
+      `سن کودک: ${data.get("age")}`,
+      `شماره تماس: ${data.get("phone")}`,
+      `توضیح: ${data.get("message") || "-"}`,
+    ].join("\n");
+
+    window.open(
+      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener"
+    );
+    note.textContent = "پیام آماده شد و در واتس‌اپ باز می‌شود. لطفاً آن را ارسال کنید.";
     form.reset();
   });
 })();
