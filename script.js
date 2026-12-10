@@ -1,11 +1,17 @@
 (() => {
+  document.documentElement.classList.add("js");
+
+  // Booking form: opens WhatsApp with the request filled in.
+  const WHATSAPP_NUMBER = "989358424402";
+
   const header = document.querySelector(".site-header");
-  const progress = document.querySelector(".scroll-progress");
   const toggle = document.querySelector(".nav-toggle");
   const menu = document.getElementById("menu");
-  const timeline = document.getElementById("timeline");
-  const form = document.getElementById("booking-form");
-  const note = document.getElementById("form-note");
+  const chips = document.querySelectorAll(".chip");
+  const panel = document.getElementById("emotion-panel");
+  const stepsWrap = document.querySelector(".method-steps");
+  const stepList = document.querySelector(".method-list");
+  const steps = document.querySelectorAll(".step");
 
   // Mobile menu
   toggle.addEventListener("click", () => {
@@ -21,29 +27,38 @@
     });
   });
 
-  // Scroll: progress bar, header shadow, timeline line
+  // Emotion chips: the panel answers each choice
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+      panel.style.setProperty("--c", chip.style.getPropertyValue("--c"));
+      panel.querySelector(".panel-title").textContent = chip.textContent;
+      panel.querySelector(".panel-text").textContent = chip.dataset.desc;
+      panel.querySelector(".panel-tip-text").textContent = chip.dataset.tip;
+      panel.classList.remove("swap");
+      void panel.offsetWidth;
+      panel.classList.add("swap");
+    });
+  });
+
+  // Method line fills as the reader scrolls; each step lights up when reached
   const onScroll = () => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    const ratio = max > 0 ? window.scrollY / max : 0;
-    progress.style.setProperty("--progress", ratio.toFixed(4));
     header.classList.toggle("scrolled", window.scrollY > 10);
 
-    if (timeline) {
-      const rect = timeline.getBoundingClientRect();
-      const start = window.innerHeight * 0.8;
-      const filled = (start - rect.top) / (rect.height || 1);
-      timeline.style.setProperty("--line", Math.min(Math.max(filled, 0), 1).toFixed(3));
-    }
+    const rect = stepList.getBoundingClientRect();
+    const reach = window.innerHeight * 0.6;
+    const progress = Math.min(Math.max((reach - rect.top) / rect.height, 0), 1);
+    stepsWrap.style.setProperty("--p", progress.toFixed(3));
+
+    steps.forEach((step) => {
+      step.classList.toggle("is-lit", step.getBoundingClientRect().top < reach);
+    });
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // Reveal elements as they enter the viewport, with a staggered delay
-  const items = document.querySelectorAll(".reveal");
-  items.forEach((el, i) => {
-    el.style.setProperty("--delay", `${(i % 4) * 0.12}s`);
-  });
-
+  // Reveal the contact blocks once they enter the viewport
+  const revealItems = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -54,17 +69,16 @@
           }
         });
       },
-      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.15 }
     );
-    items.forEach((el) => observer.observe(el));
+    revealItems.forEach((el) => observer.observe(el));
   } else {
-    items.forEach((el) => el.classList.add("is-visible"));
+    revealItems.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // Booking form: opens WhatsApp with the request filled in.
-  // WHATSAPP_NUMBER is in international format without "+" (e.g. 989120000000).
-  const WHATSAPP_NUMBER = "989358424402";
-
+  // Booking form
+  const form = document.getElementById("booking-form");
+  const note = document.getElementById("form-note");
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(form);
