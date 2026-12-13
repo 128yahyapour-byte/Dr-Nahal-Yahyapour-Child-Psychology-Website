@@ -185,6 +185,10 @@ button:disabled { cursor: wait; opacity: .72; }
 .service-path { padding: clamp(1.4rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--bg-paper); }
 .service-path h3 { margin-block-end: .65rem; font-size: 1.35rem; }
 .service-path > p:not(.pathway-kicker) { max-inline-size: 55ch; margin: 0 0 1rem; color: var(--ink-soft); }
+.about-grid { grid-template-columns: minmax(0, .75fr) minmax(0, .62fr) minmax(0, 1.5fr); gap: clamp(1.25rem, 3.5vw, 3rem); align-items: center; }
+.about-portrait { inline-size: min(100%, 290px); margin: 0 auto; padding: .55rem; border: 1px solid var(--line); border-radius: 44% 44% var(--radius-large) var(--radius-large) / 24% 24% var(--radius-large) var(--radius-large); background: var(--bg-raise); overflow: hidden; }
+.about-portrait img { inline-size: 100%; aspect-ratio: 3 / 4; border-radius: inherit; object-fit: cover; object-position: center 26%; }
+.about-portrait figcaption { padding: .45rem .6rem .55rem; color: var(--ink-soft); font-size: .86rem; text-align: center; }
 .about-aside { display: grid; justify-items: start; gap: .65rem; color: var(--ink-soft); }
 .credential-mark { display: grid; place-items: center; inline-size: 8rem; block-size: 8rem; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); font-size: 1.75rem; font-weight: 600; }
 .about-aside p { margin: 0; }
@@ -301,6 +305,8 @@ button:disabled { cursor: wait; opacity: .72; }
   .site-nav a { min-block-size: 46px; display: flex; align-items: center; padding-inline: .5rem; border-block-end: 1px solid var(--line); }
   .nav-actions { margin-inline-start: 0; }
   .nav-actions .button { display: none; }
+  .about-grid { grid-template-columns: minmax(170px, .72fr) minmax(0, 1.28fr); }
+  .about-portrait { grid-row: span 2; }
   .process-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
   .practical-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -321,6 +327,7 @@ button:disabled { cursor: wait; opacity: .72; }
   .quick-answers div + div { border-inline-start: 0; border-block-start: 1px solid var(--line); }
   .hero-contact-links { display: grid; }
   .approach-grid, .about-grid, .booking-grid { gap: 1.5rem; }
+  .about-portrait { grid-row: auto; inline-size: min(64vw, 250px); }
   .process-list { grid-template-columns: 1fr; gap: .8rem; }
   .process-step { grid-template-columns: 2.4rem 1fr; gap: .75rem; padding: .9rem 0; border-block-start: 0; border-block-end: 1px solid var(--line); }
   .process-step:first-child { border-block-start-color: transparent; }

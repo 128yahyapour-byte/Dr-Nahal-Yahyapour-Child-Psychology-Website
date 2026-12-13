@@ -62,7 +62,7 @@ Additional semantic tokens in `styles.css`: line `#DCD6CB` / `#49443C`; focus `#
 - Body base: 16px, line-height 1.7. Supporting text stays readable; headings use a restrained responsive scale with balanced wrapping.
 - Main content maximum width: 1160px. Default mobile gutter: 16px, increasing to 20px at tablet and 20px at wide layouts.
 - Spacing is based on a 4px rhythm; section padding scales fluidly from roughly 72px to 116px on larger screens and reduces on mobile.
-- Shape is used sparingly: round controls and cards communicate approachable interaction; the custom SVG of two facing chairs in a softly lit room is the distinctive visual element. Contact channels use clear, lightweight SVG pictograms. No stock or AI-generated photography.
+- Shape is used sparingly: round controls and cards communicate approachable interaction; the custom SVG of two facing chairs and the practitioner’s own portrait make the visual identity specific to the practice. The portrait is shown in the about section, while the hero keeps the custom illustration. Contact channels use clear, lightweight SVG pictograms. No stock or AI-generated photography.
 
 ## Section intent and primary action
 
@@ -115,7 +115,7 @@ The form currently offers WhatsApp, phone, Instagram DM, and Telegram. A Balle p
 
 - Each route has a Persian title, concise description, canonical URL, viewport/theme metadata, and self-hosted font preload. The home page retains its ProfessionalService and FAQ structured data; avoid adding qualifications, addresses, availability, fee amounts, or insurance promises that have not been confirmed.
 - Internal navigation uses real static `.html` routes suitable for GitHub Pages. Keep links and canonical paths aligned with the current project URL if the repository or host changes.
-- Static, dependency-free pages keep the interaction surface small. Images have intrinsic dimensions; the decorative route illustrations are inline SVG; the variable font is locally hosted with `font-display: swap`.
+- Static, dependency-free pages keep the interaction surface small. Images have intrinsic dimensions; the about portrait is lazy-loaded, and the Pages workflow converts its HEIC source to JPEG before deployment. The decorative route illustrations are inline SVG; the variable font is locally hosted with `font-display: swap`.
 - **INP monitoring:** no telemetry endpoint or analytics provider has been approved, so no interaction data is transmitted. Review field INP in Google Search Console’s Core Web Vitals report / PageSpeed Insights after enough real traffic exists. For pre-release checks, use Chrome DevTools Performance on a representative mobile device and exercise the menu, theme control, checklist, and booking flow; investigate long event handlers before adding a collector. If a collector is later approved, document consent, retention, and data minimization first.
 
 ## Initial content plan (8 items)
