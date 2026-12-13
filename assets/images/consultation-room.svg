@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" role="img" aria-labelledby="title desc">
+  <title id="title">فضای آرام برای گفت‌وگو</title>
+  <desc id="desc">تصویرسازی خطی از پنجره، صندلی، چراغ و گیاه در اتاقی آرام</desc>
+  <rect width="720" height="560" rx="38" fill="#F7F4EF"/>
+  <path d="M0 386c112-44 182-20 292 6 133 32 254 20 428-34v202H0z" fill="#E8E4D8"/>
+  <path d="M112 68h264a24 24 0 0 1 24 24v200H88V92a24 24 0 0 1 24-24Z" fill="#fff" stroke="#DCD6CB" stroke-width="4"/>
+  <path d="M101 191h298M245 74v214" stroke="#DCD6CB" stroke-width="4"/>
+  <path d="M132 164c33-45 71-62 113-53 34 7 57 30 72 62" fill="none" stroke="#8FA37A" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+  <path d="M152 306h234" stroke="#B3AA9D" stroke-width="5" stroke-linecap="round"/>
+  <path d="M188 426c0-70 37-120 106-120s105 50 105 120v31H188z" fill="#E8E4D8" stroke="#5E6B4A" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M203 367c-26 14-40 39-40 75v42m220-117c25 14 39 39 39 75v42" fill="none" stroke="#5E6B4A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M210 477v35m172-35v35" stroke="#5E6B4A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M485 188h55m-28 0v182m-49 0h98" fill="none" stroke="#6B645A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M483 188c0-30 12-47 29-47s29 17 29 47z" fill="#E8E4D8" stroke="#6B645A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M548 427h92l-13 54h-66z" fill="#E8E4D8" stroke="#5E6B4A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M594 426c-5-47-25-71-46-87m47 87c6-57 30-88 55-103m-56 103c-5-60-3-99 6-125" fill="none" stroke="#5E6B4A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M548 338c-14-18-22-37-23-56 23 8 39 23 47 46m41-6c13-23 32-39 56-47-4 26-17 47-39 62m-54-54c1-25 8-46 21-63 14 20 19 42 15 65" fill="#8FA37A" opacity=".78"/>
+  <path d="M74 510h570" stroke="#B3AA9D" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  <circle cx="460" cy="104" r="8" fill="#5E6B4A" opacity=".65"/>
+</svg>

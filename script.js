@@ -1,163 +1,219 @@
 (() => {
-  document.documentElement.classList.add("js");
+  const root = document.documentElement;
+  root.classList.add("has-js");
 
-  // Booking form: creates a WhatsApp link after an explicit user action.
-  const WHATSAPP_NUMBER = "989358424402";
-
-  const header = document.querySelector(".site-header");
-  const toggle = document.querySelector(".nav-toggle");
-  const menu = document.getElementById("menu");
-  const chips = document.querySelectorAll(".chip");
-  const panel = document.getElementById("emotion-panel");
-  const stepsWrap = document.querySelector(".method-steps");
-  const stepList = document.querySelector(".method-list");
-  const steps = document.querySelectorAll(".step");
-
-  // Mobile menu
-  toggle.addEventListener("click", () => {
-    const open = toggle.getAttribute("aria-expanded") === "true";
-    toggle.setAttribute("aria-expanded", String(!open));
-    menu.classList.toggle("open", !open);
-  });
-
-  menu.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      toggle.setAttribute("aria-expanded", "false");
-      menu.classList.remove("open");
-    });
-  });
-
-  // Emotion chips: the panel answers each choice
-  chips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
-      panel.style.setProperty("--c", chip.style.getPropertyValue("--c"));
-      panel.querySelector(".panel-title").textContent = chip.textContent;
-      panel.querySelector(".panel-text").textContent = chip.dataset.desc;
-      panel.querySelector(".panel-tip-text").textContent = chip.dataset.tip;
-      panel.classList.remove("swap");
-      void panel.offsetWidth;
-      panel.classList.add("swap");
-    });
-  });
-
-  // Method line fills as the reader scrolls; each step lights up when reached
-  const onScroll = () => {
-    header.classList.toggle("scrolled", window.scrollY > 10);
-
-    const rect = stepList.getBoundingClientRect();
-    const reach = window.innerHeight * 0.6;
-    const progress = Math.min(Math.max((reach - rect.top) / rect.height, 0), 1);
-    stepsWrap.style.setProperty("--p", progress.toFixed(3));
-
-    steps.forEach((step) => {
-      step.classList.toggle("is-lit", step.getBoundingClientRect().top < reach);
-    });
+  const themeButton = document.getElementById("theme-toggle");
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const themeKey = "nahal-site-theme";
+  const readStoredTheme = () => {
+    try { return localStorage.getItem(themeKey); } catch { return null; }
   };
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  const writeStoredTheme = (theme) => {
+    try { localStorage.setItem(themeKey, theme); } catch { /* Storage can be unavailable in private browsing. */ }
+  };
+  const applyTheme = (theme) => {
+    const selectedTheme = theme === "light" || theme === "dark" ? theme : null;
+    if (selectedTheme) root.dataset.theme = selectedTheme;
+    else root.removeAttribute("data-theme");
+    const dark = selectedTheme === "dark" || (!selectedTheme && systemTheme.matches);
+    if (themeColor) themeColor.content = dark ? "#1A1816" : "#F7F4EF";
+    if (!themeButton) return;
+    themeButton.setAttribute("aria-label", dark ? "فعال‌کردن زمینه روشن" : "فعال‌کردن زمینه تاریک");
+    themeButton.setAttribute("aria-pressed", String(dark));
+  };
+  applyTheme(readStoredTheme());
+  systemTheme.addEventListener?.("change", () => {
+    if (!readStoredTheme()) applyTheme(null);
+  });
+  themeButton?.addEventListener("click", () => {
+    const current = root.dataset.theme || (systemTheme.matches ? "dark" : "light");
+    const next = current === "dark" ? "light" : "dark";
+    writeStoredTheme(next);
+    applyTheme(next);
+  });
 
-  // Reveal the contact blocks once they enter the viewport
-  const revealItems = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.15 }
-    );
-    revealItems.forEach((el) => observer.observe(el));
+  const menuButton = document.getElementById("nav-toggle");
+  const menu = document.getElementById("site-nav");
+  const closeMenu = () => {
+    menuButton?.setAttribute("aria-expanded", "false");
+    menuButton?.setAttribute("aria-label", "باز کردن منو");
+    menu?.classList.remove("is-open");
+  };
+  menuButton?.addEventListener("click", () => {
+    const open = menuButton.getAttribute("aria-expanded") === "true";
+    menuButton.setAttribute("aria-expanded", String(!open));
+    menuButton.setAttribute("aria-label", open ? "باز کردن منو" : "بستن منو");
+    menu?.classList.toggle("is-open", !open);
+  });
+  menu?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeMenu(); });
+
+  const revealTargets = document.querySelectorAll("[data-reveal]");
+  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          currentObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -24px 0px" });
+    revealTargets.forEach((target) => observer.observe(target));
   } else {
-    revealItems.forEach((el) => el.classList.add("is-visible"));
+    revealTargets.forEach((target) => target.classList.add("is-visible"));
   }
 
-  // Booking form: prepare the message first, then let the user open WhatsApp directly.
-  const form = document.getElementById("booking-form");
-  const phoneField = document.getElementById("phone");
-  const whatsappActions = document.getElementById("whatsapp-actions");
-  const whatsappLink = document.getElementById("whatsapp-link");
-  const copyMessageButton = document.getElementById("copy-message");
-  const note = document.getElementById("form-note");
-  let preparedMessage = "";
+  const bookingForm = document.getElementById("booking-form");
+  if (bookingForm) {
+    const status = document.getElementById("form-status");
+    const actions = document.getElementById("booking-actions");
+    const continueLink = document.getElementById("booking-link");
+    const copyButton = document.getElementById("copy-booking");
+    const submitButton = document.getElementById("booking-submit");
+    const errorFor = {
+      "booking-name": document.getElementById("name-error"),
+      "contact-detail": document.getElementById("contact-error"),
+    };
+    let preparedText = "";
+    let prepareTimer = null;
 
-  const normalizeDigits = (value) => value.replace(/[۰-۹٠-٩]/g, (digit) => {
-    const code = digit.charCodeAt(0);
-    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
-  });
+    const setStatus = (text, state = "") => {
+      status.textContent = text;
+      status.hidden = !text;
+      if (state) status.dataset.state = state;
+      else delete status.dataset.state;
+    };
+    const clearPrepared = () => {
+      if (prepareTimer) window.clearTimeout(prepareTimer);
+      actions.hidden = true;
+      continueLink.removeAttribute("href");
+      preparedText = "";
+      bookingForm.setAttribute("aria-busy", "false");
+      submitButton.disabled = false;
+      submitButton.textContent = "آماده‌سازی پیام رزرو";
+      if (status.dataset.state === "success" || status.dataset.state === "error") setStatus("");
+    };
 
-  const clearPreparedMessage = () => {
-    whatsappActions.hidden = true;
-    note.hidden = true;
-    note.textContent = "";
-  };
-
-  form.addEventListener("invalid", (event) => {
-    whatsappActions.hidden = true;
-    note.hidden = false;
-    note.textContent = event.target === phoneField
-      ? "لطفاً شماره تماس را وارد یا اصلاح کنید."
-      : "لطفاً نام والد را وارد کنید.";
-  }, true);
-
-  form.querySelectorAll("input").forEach((input) => {
-    input.addEventListener("input", () => {
-      if (input === phoneField) phoneField.setCustomValidity("");
-      clearPreparedMessage();
-    });
-  });
-
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    clearPreparedMessage();
-    const data = new FormData(form);
-    const phone = normalizeDigits(data.get("phone") || "").replace(/[\s().-]/g, "");
-
-    if (!/^\+?\d{7,15}$/.test(phone)) {
-      phoneField.setCustomValidity("لطفاً شماره تماس را به‌صورت معتبر وارد کنید.");
-      note.textContent = "شماره تماس معتبر نیست؛ فقط شماره و پیش‌شماره را وارد کنید.";
-      note.hidden = false;
-      phoneField.reportValidity();
-      return;
-    }
-
-    phoneField.setCustomValidity("");
-    preparedMessage = [
-      "درخواست رزرو وقت مشاوره",
-      `نام والد: ${data.get("parent").trim()}`,
-      `شماره تماس: ${phone}`,
-    ].join("\n");
-
-    whatsappLink.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(preparedMessage)}`;
-    whatsappActions.hidden = false;
-    note.textContent = "پیام آماده شد. برای باز کردن واتس‌اپ روی دکمه‌ی زیر بزنید؛ ارسال نهایی را در واتس‌اپ انجام دهید.";
-    note.hidden = false;
-    whatsappLink.focus();
-  });
-
-  copyMessageButton.addEventListener("click", async () => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(preparedMessage);
-      } else {
-        const copyField = document.createElement("textarea");
-        copyField.value = preparedMessage;
-        copyField.setAttribute("readonly", "");
-        copyField.style.position = "fixed";
-        copyField.style.opacity = "0";
-        document.body.append(copyField);
-        copyField.select();
-        const copied = document.execCommand("copy");
-        copyField.remove();
-        if (!copied) throw new Error("Clipboard is unavailable");
+    bookingForm.addEventListener("invalid", (event) => {
+      actions.hidden = true;
+      const error = errorFor[event.target.id];
+      if (error) error.hidden = false;
+      if (event.target.name === "audience") {
+        document.getElementById("audience-error").hidden = false;
       }
-      note.textContent = "متن پیام کپی شد؛ می‌توانید آن را در واتس‌اپ جای‌گذاری کنید.";
-    } catch {
-      note.textContent = "کپی خودکار در این مرورگر در دسترس نیست؛ از دکمه‌ی ادامه در واتس‌اپ استفاده کنید.";
-    }
-  });
+      setStatus("برای ادامه، فیلدهای مشخص‌شده را کامل کنید.", "error");
+      event.target.setAttribute("aria-invalid", "true");
+    }, true);
+
+    bookingForm.querySelectorAll("input, textarea, select").forEach((field) => {
+      field.addEventListener("input", () => {
+        field.removeAttribute("aria-invalid");
+        if (errorFor[field.id]) errorFor[field.id].hidden = true;
+        document.getElementById("audience-error").hidden = !bookingForm.querySelector('input[name="audience"]:checked');
+        clearPrepared();
+      });
+      field.addEventListener("change", () => {
+        field.removeAttribute("aria-invalid");
+        if (errorFor[field.id]) errorFor[field.id].hidden = true;
+        if (field.name === "audience") document.getElementById("audience-error").hidden = true;
+        clearPrepared();
+      });
+    });
+
+    const toLatinDigits = (value) => value.replace(/[۰-۹٠-٩]/g, (digit) => {
+      const code = digit.charCodeAt(0);
+      return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+    });
+    const channelInfo = {
+      whatsapp: { label: "واتس‌اپ", href: (text) => `https://wa.me/989330962728?text=${encodeURIComponent(text)}`, cta: "ادامه در واتس‌اپ", target: "_blank" },
+      phone: { label: "تماس تلفنی", href: () => "tel:+989330962728", cta: "تماس با نهال یحیی‌پور", target: "_self" },
+      instagram: { label: "دایرکت اینستاگرام", href: () => "https://ig.me/m/nahalyahyapoor", cta: "بازکردن دایرکت اینستاگرام", target: "_blank" },
+      telegram: { label: "تلگرام", href: () => "https://t.me/Nahal_yhp", cta: "بازکردن تلگرام", target: "_blank" },
+    };
+
+    bookingForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearPrepared();
+      const data = new FormData(bookingForm);
+      const selected = data.get("audience");
+      const channel = channelInfo[data.get("channel")];
+      if (!selected || !channel) {
+        setStatus("برای ساخت پیام، مسیر مراجعه و راه ارتباطی را انتخاب کنید.", "error");
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = "در حال آماده‌سازی پیام…";
+      bookingForm.setAttribute("aria-busy", "true");
+      setStatus("پیام در همین مرورگر آماده می‌شود؛ اطلاعات شما ذخیره نمی‌شود.");
+
+      prepareTimer = window.setTimeout(() => {
+        try {
+          const name = String(data.get("name") || "").trim();
+          const contact = toLatinDigits(String(data.get("contact") || "").trim());
+          const topic = String(data.get("topic") || "").trim();
+          preparedText = [
+            "درخواست گفت‌وگوی اولیه ۱۵ دقیقه‌ای",
+            `نام: ${name}`,
+            `برای: ${selected}`,
+            `راه ارتباطی ترجیحی: ${channel.label}`,
+            `شماره یا شناسه: ${contact}`,
+            topic ? `موضوع کوتاه: ${topic}` : "",
+          ].filter(Boolean).join("\n");
+          continueLink.href = channel.href(preparedText);
+          continueLink.target = channel.target;
+          continueLink.textContent = channel.cta;
+          actions.hidden = false;
+          bookingForm.setAttribute("aria-busy", "false");
+          submitButton.disabled = false;
+          submitButton.textContent = "آماده‌سازی پیام رزرو";
+          setStatus("پیام آماده شد. برای ارسال، دکمه‌ی کانال انتخابی را بزنید و پیام را خودتان ارسال کنید.", "success");
+          continueLink.focus();
+        } catch {
+          bookingForm.setAttribute("aria-busy", "false");
+          submitButton.disabled = false;
+          submitButton.textContent = "تلاش دوباره برای آماده‌سازی";
+          setStatus("پیام آماده نشد. اطلاعات را بررسی کنید یا از تماس تلفنی مستقیم استفاده کنید.", "error");
+        }
+      }, 140);
+    });
+
+    copyButton.addEventListener("click", async () => {
+      if (!preparedText) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(preparedText);
+        } else {
+          const copyArea = document.createElement("textarea");
+          copyArea.value = preparedText;
+          copyArea.setAttribute("readonly", "");
+          copyArea.style.position = "fixed";
+          copyArea.style.opacity = "0";
+          document.body.append(copyArea);
+          copyArea.select();
+          const copied = document.execCommand("copy");
+          copyArea.remove();
+          if (!copied) throw new Error("Clipboard is not available");
+        }
+        setStatus("متن پیام کپی شد. می‌توانید آن را در کانال انتخابی جای‌گذاری کنید.", "success");
+      } catch {
+        setStatus("کپی خودکار در این مرورگر در دسترس نیست؛ از دکمه‌ی کانال ارتباطی استفاده کنید.", "error");
+      }
+    });
+  }
+
+  const sleepCheck = document.getElementById("sleep-check");
+  if (sleepCheck) {
+    const result = document.getElementById("sleep-result");
+    sleepCheck.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const checked = sleepCheck.querySelectorAll('input[type="checkbox"]:checked').length;
+      const message = checked === 0
+        ? "موردی را انتخاب نکردید؛ همین هم یک نقطه‌ی شروع برای مشاهده است."
+        : "این فهرست تشخیص نیست. اگر چند مورد برای چند شب تکرار شده، یک هفته زمان و شرایط خواب را یادداشت کنید و در گفت‌وگوی اولیه مطرح کنید.";
+      result.textContent = message;
+      result.hidden = false;
+    });
+  }
 })();
