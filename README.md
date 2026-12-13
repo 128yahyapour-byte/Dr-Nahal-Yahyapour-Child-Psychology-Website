@@ -31,7 +31,7 @@
 - فوتر همه‌ی صفحه‌ها اعتبار «طراحی شده توسط ۱۲۸Y» را نمایش می‌دهد.
 - `assets/fonts/vazirmatn-variable.woff2` — فونت خودمیزبان Vazirmatn؛ مجوز در `assets/fonts/OFL.txt`.
 - `assets/images/consultation-room.svg` — تصویرسازی اختصاصی از دو صندلی روبه‌رو و فضای روشن برای گفت‌وگو؛ از عکس استوک یا تصویر هوش‌مصنوعی استفاده نشده است.
-- `assets/images/nahal-yahyapour.heic` — عکس اصلی؛ `assets/images/nahal-yahyapour.jpg` نسخه‌ی وب با جهت حفظ‌شده است که در workflow انتشار دوباره ساخته می‌شود.
+- `assets/images/nahal-yahyapour.jpg` — نسخه‌ی وبِ عکس نهال یحیی‌پور با جهت حفظ‌شده؛ فایل اصلی HEIC بیرون از مخزن سایت نگه داشته شده است.
 
 ## انتشار و نگهداری
 

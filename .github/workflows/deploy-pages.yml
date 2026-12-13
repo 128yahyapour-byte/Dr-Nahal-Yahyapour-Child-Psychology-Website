@@ -23,28 +23,6 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Convert portrait to web-friendly JPEG
-        run: |
-          python -m pip install --disable-pip-version-check "Pillow==13.0.0" "pillow-heif==1.9.0"
-          python - <<'PY'
-          from PIL import Image, ImageOps
-          from pillow_heif import register_heif_opener
-
-          register_heif_opener()
-          with Image.open("assets/images/nahal-yahyapour.heic") as image:
-              portrait = ImageOps.exif_transpose(image).convert("RGB")
-              portrait.save(
-                  "assets/images/nahal-yahyapour.jpg",
-                  "JPEG",
-                  quality=88,
-                  optimize=True,
-                  progressive=True,
-              )
-          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website files
