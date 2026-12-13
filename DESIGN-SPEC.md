@@ -12,7 +12,7 @@ A Persian, right-to-left website for prospective child/family and adult mental-h
 - `resources.html` — a non-diagnostic sleep observation checklist and short preparation prompts.
 - `referrals.html` — safe first-contact guidance for colleagues; explicitly not a secure case-transfer or referral-management system.
 
-The header and footer connect every route. Primary booking actions return to the four-question form on the home page.
+A shared header links to the home page’s pathway, process, about, resources, colleague, and contact sections; the footer repeats the site routes and each contact channel with a distinct accessible SVG icon. Primary booking actions return to the four-question form on the home page.
 
 ## Main user journeys
 
@@ -24,10 +24,10 @@ The header and footer connect every route. Primary booking actions return to the
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────┐
-│ نام و هویت     مسیرها / روند / منابع             تماس  تم  رزرو     │
+│ نام و هویت   مسیرها / روند / درباره / منابع / همکاران   تم / تماس │
 ├─────────────────────────────────────────────────────────────────────┤
 │                                                                     │
-│  نگرانی کودک یا حال خودتان؟        تصویرسازی خطی از فضای گفت‌وگو     │
+│  نگرانی کودک یا حال خودتان؟        تصویر اختصاصی دو صندلیِ روبه‌رو │
 │  تیتر روشن و بدون وعده                                               │
 │  توضیح: گفت‌وگوی اولیه‌ی ۱۵ دقیقه‌ای و رایگان                        │
 │  [رزرو گفت‌وگو] [آشنایی با رویکرد]                                   │
@@ -62,7 +62,7 @@ Additional semantic tokens in `styles.css`: line `#DCD6CB` / `#49443C`; focus `#
 - Body base: 16px, line-height 1.7. Supporting text stays readable; headings use a restrained responsive scale with balanced wrapping.
 - Main content maximum width: 1160px. Default mobile gutter: 16px, increasing to 20px at tablet and 20px at wide layouts.
 - Spacing is based on a 4px rhythm; section padding scales fluidly from roughly 72px to 116px on larger screens and reduces on mobile.
-- Shape is used sparingly: round controls and cards communicate approachable interaction; the room illustration is the distinctive visual element. No stock or AI-generated photography.
+- Shape is used sparingly: round controls and cards communicate approachable interaction; the custom SVG of two facing chairs in a softly lit room is the distinctive visual element. Contact channels use clear, lightweight SVG pictograms. No stock or AI-generated photography.
 
 ## Section intent and primary action
 
