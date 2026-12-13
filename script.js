@@ -47,6 +47,11 @@
     menu?.classList.toggle("is-open", !open);
   });
   menu?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Node) || !menu?.classList.contains("is-open")) return;
+    if (!menu.contains(target) && !menuButton?.contains(target)) closeMenu();
+  });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeMenu(); });
 
   const revealTargets = document.querySelectorAll("[data-reveal]");
