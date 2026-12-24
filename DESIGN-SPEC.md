@@ -130,3 +130,12 @@ The form currently offers WhatsApp, phone, Instagram DM, and Telegram. A Balle p
 8. Colleague guide: consent, minimum necessary information, and safe referral communication.
 
 Publish new clinical content only after review by the practitioner; keep it educational, non-diagnostic, and clear about when professional or emergency support is appropriate.
+
+## Design system and review gates
+
+`design.md` is the source of truth for the visual direction, the recorded taste decisions, the review gates and the component conventions. In short:
+
+- Tokens live in `:root` in `styles.css` (colour, a 4px spacing scale, radii, motion durations and easings) and the dark theme re-declares them by name only; components carry no raw colour.
+- A section heading no longer carries an eyebrow above it; the eyebrow is kept for each page's hero alone, which is the one place it orients the reader.
+- The brightest element on the site is the isometric "ten pillars" figure on `screening.html` (`assets/js/figure.js`): plates that hide what sits behind them, hairline strokes, one pillar per screening tool rising under the pointer, a single shared animation frame loop, `prefers-reduced-motion` honoured and a `role="img"` label.
+- Share previews use Open Graph and Twitter tags built from each page's title, description and canonical URL; `robots.txt`, `sitemap.xml`, `favicon.png`, `apple-touch-icon.png` and `404.html` complete the site for public use.
