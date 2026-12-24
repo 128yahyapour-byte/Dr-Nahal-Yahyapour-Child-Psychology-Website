@@ -50,21 +50,22 @@
     const readout = host.querySelector(".figure-readout");
     if (!svg) return null;
 
-    // Ten pillars on a plinth, one per screening tool, isometric and drawn back to front.
-    const unit = 42;
+    // One pillar per label, five in a row, isometric and drawn back to front.
+    const labels = (host.dataset.figureLabels || "").split(",").filter(Boolean);
+    const columns = 5;
+    const rows = Math.max(1, Math.ceil(Math.max(labels.length, 1) / columns));
+    const unit = rows <= 2 ? 42 : 36;
     const originX = 200;
-    const originY = 240;
+    const originY = rows <= 2 ? 240 : 232;
     const cos30 = Math.cos(Math.PI / 6);
     const sin30 = 0.5;
-    const columns = 5;
-    const rows = 2;
+    const rowGap = rows <= 2 ? 1.18 : 1;
     const half = 0.31;
     const rest = 0.2;
     const lift = 1;
-    const reach = 150;
+    const reach = rows <= 2 ? 150 : 132;
     const pick = 54;
-    const strength = Math.min(1, Math.max(0, Number(host.dataset.figureIntensity) || 0.7));
-    const labels = (host.dataset.figureLabels || "").split(",").filter(Boolean);
+    const strength = Math.min(1, Math.max(0, Number(host.dataset.figureIntensity) || 0.74));
 
     const project = (x, y, z) => [
       originX + (x - y) * cos30 * unit,
@@ -98,7 +99,7 @@
     // The plinth the pillars stand on.
     const plinth = document.createElementNS(SVG_NS, "g");
     const spanX = 2.62;
-    const spanY = 1.22;
+    const spanY = rows <= 2 ? 1.22 : ((rows - 1) / 2) * rowGap + 0.72;
     const depth = 0.16;
     addPath(plinth, "figure-base", outline([
       project(-spanX, -spanY, 0),
@@ -126,7 +127,7 @@
         pillars.push({
           index: row * columns + col,
           cx: col - (columns - 1) / 2,
-          cy: (row - (rows - 1) / 2) * 1.18,
+          cy: (row - (rows - 1) / 2) * rowGap,
           height: rest,
           target: rest,
         });
@@ -156,7 +157,7 @@
       if (!readout) return;
       const label = labels[index];
       if (index < 0 || !label) {
-        readout.textContent = "۱۰ ابزار";
+        readout.textContent = `${faDigits(labels.length || 10)} ابزار`;
         return;
       }
       readout.innerHTML = `ستون ${faDigits(index + 1)} · <bdi dir="ltr">${label}</bdi>`;
