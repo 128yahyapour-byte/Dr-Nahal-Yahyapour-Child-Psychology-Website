@@ -236,16 +236,101 @@
     const cards = Array.from(document.querySelectorAll("[data-screening-card]"));
     const emptyState = document.getElementById("screening-empty");
     const count = document.getElementById("screening-count");
+    const list = document.getElementById("screening-list");
+    const picker = document.createElement("div");
+    picker.className = "screening-picker";
+    picker.setAttribute("role", "group");
+    picker.setAttribute("aria-label", "انتخاب ابزار غربالگری");
+    let selectedCard = null;
+
+    const entries = cards.map((card, index) => {
+      const toolId = card.querySelector("[data-screener]")?.dataset.screener || `tool-${index + 1}`;
+      const code = card.querySelector(".screening-code")?.textContent.trim() || "ابزار غربالگری";
+      const titleText = card.querySelector(".screening-entry-body h3")?.textContent.trim() || code;
+      const topicText = card.querySelector(".screening-label")?.textContent.trim() || "غربالگری";
+      const audienceText = card.querySelector(".screening-audience")?.textContent.trim() || "";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "screening-picker-button";
+      button.setAttribute("aria-pressed", "false");
+      card.id = `screening-card-${toolId}`;
+      button.setAttribute("aria-controls", card.id);
+      button.setAttribute("aria-label", `انتخاب ${code}: ${titleText}؛ ${topicText}؛ ${audienceText}`);
+
+      const top = document.createElement("span");
+      top.className = "screening-picker-top";
+      const codeLabel = document.createElement("span");
+      codeLabel.className = "screening-picker-code";
+      codeLabel.dir = "ltr";
+      codeLabel.textContent = code;
+      const topicLabel = document.createElement("span");
+      topicLabel.className = "screening-picker-topic";
+      topicLabel.textContent = topicText;
+      top.append(codeLabel, topicLabel);
+
+      const title = document.createElement("span");
+      title.className = "screening-picker-title";
+      title.textContent = titleText;
+      const audience = document.createElement("span");
+      audience.className = "screening-picker-audience";
+      audience.textContent = audienceText;
+      button.append(top, title, audience);
+
+      const returnButton = document.createElement("button");
+      returnButton.type = "button";
+      returnButton.className = "screening-return button button--secondary";
+      returnButton.textContent = "بازگشت به فهرست ابزارها";
+      card.querySelector(".screening-entry-body")?.prepend(returnButton);
+      card.hidden = true;
+
+      button.addEventListener("click", () => {
+        cards.forEach((entry) => { entry.hidden = entry !== card; });
+        entries.forEach((entry) => entry.button.setAttribute("aria-pressed", String(entry.card === card)));
+        selectedCard = card;
+        count.textContent = `ابزار ${code} انتخاب شد؛ پرسش‌ها در همین صفحه نمایش داده می‌شوند.`;
+        card.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
+        const heading = card.querySelector(".screening-entry-body h3");
+        if (heading) {
+          heading.setAttribute("tabindex", "-1");
+          heading.focus({ preventScroll: true });
+        }
+      });
+
+      returnButton.addEventListener("click", () => {
+        card.hidden = true;
+        button.setAttribute("aria-pressed", "false");
+        selectedCard = null;
+        count.textContent = `${new Intl.NumberFormat("fa-IR").format(entries.filter((entry) => !entry.button.hidden).length)} ابزار در فهرست هستند. برای شروع، یک ابزار را انتخاب کنید.`;
+        picker.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
+        button.focus({ preventScroll: true });
+      });
+
+      picker.append(button);
+      return { card, button };
+    });
+
+    list.before(picker);
+
     const updateScreeningList = () => {
       let visible = 0;
-      cards.forEach((card) => {
+      entries.forEach(({ card, button }) => {
         const matchesAge = !ageFilter.value || card.dataset.age === ageFilter.value;
         const matchesTopic = !topicFilter.value || card.dataset.topic === topicFilter.value;
-        card.hidden = !(matchesAge && matchesTopic);
-        if (!card.hidden) visible += 1;
+        button.hidden = !(matchesAge && matchesTopic);
+        if (!button.hidden) visible += 1;
       });
+      if (selectedCard) {
+        const selectedEntry = entries.find((entry) => entry.card === selectedCard);
+        if (selectedEntry?.button.hidden) {
+          selectedCard.hidden = true;
+          selectedEntry.button.setAttribute("aria-pressed", "false");
+          selectedCard = null;
+        }
+      }
       emptyState.hidden = visible > 0;
-      count.textContent = `${new Intl.NumberFormat("fa-IR").format(visible)} ابزار در فهرست هستند.`;
+      count.textContent = selectedCard
+        ? `ابزار انتخاب‌شده باز است؛ ${new Intl.NumberFormat("fa-IR").format(visible)} ابزار با فیلترهای فعلی پیدا شد.`
+        : `${new Intl.NumberFormat("fa-IR").format(visible)} ابزار در فهرست هستند. برای شروع، یک ابزار را انتخاب کنید.`;
     };
     ageFilter.addEventListener("change", updateScreeningList);
     topicFilter.addEventListener("change", updateScreeningList);

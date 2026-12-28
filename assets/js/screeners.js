@@ -1335,9 +1335,6 @@
     const tool = TOOLS[toolId];
     if (!tool) return;
 
-    const summary = document.createElement("summary");
-    summary.textContent = tool.summary;
-
     const form = tool.type === "crafft" ? buildCrafftForm(tool, toolId) : buildStandardForm(tool, toolId);
 
     const actions = document.createElement("div");
@@ -1360,10 +1357,14 @@
 
     form.append(actions, result);
 
-    const details = document.createElement("details");
-    details.className = "screen-tool";
-    details.append(summary, form);
-    mount.append(details);
+    const panel = document.createElement("section");
+    panel.className = "screen-tool";
+    panel.setAttribute("aria-label", `${tool.code}: ${tool.summary}`);
+    const title = document.createElement("h4");
+    title.className = "screen-tool-title";
+    title.textContent = tool.summary;
+    panel.append(title, form);
+    mount.append(panel);
 
     const follow = form.querySelectorAll('[data-crafft-follow="follow"]');
     const toggleFollow = () => {
