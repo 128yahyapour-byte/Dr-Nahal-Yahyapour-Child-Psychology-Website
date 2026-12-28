@@ -45,16 +45,20 @@ On small screens, content stacks in reading order. Persian copy is right-aligned
 
 ### Color
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| Paper | `#F7F4EF` | `#1A1816` | Main page surface |
-| Raised | `#FFFFFF` | `#24211D` | Header, form, and raised sections |
-| Ink | `#2B2824` | `#E8E3DB` | Main text |
-| Soft ink | `#6B645A` | `#A39B8E` | Supporting text |
-| Accent | `#5E6B4A` | `#8FA37A` | Primary actions and meaningful emphasis |
-| Accent soft | `#E8E4D8` | `#2E2B25` | Quiet callouts and selected states |
+| Token | Value | Use |
+|---|---|---|
+| Paper | `#FFFDF6` | Main page surface (sunlit warm white) |
+| Surface | `#FFFFFF` | Cards, forms, floating nav pill |
+| Raised tint | `#F6F2FF` | Alternating raised sections (soft lilac) |
+| Ink | `#211C4A` | Main text (indigo ink) |
+| Soft ink | `#56517A` | Supporting text |
+| Violet | `#6A4CFF` / deep `#4B31E0` / soft `#EFEAFF` | Primary actions, links, selection |
+| Sun | `#FFD23F` / soft `#FFF5CC` / ink `#745200` | Highlight, ribbon, crisis strip |
+| Coral | `#FF7A59` / soft `#FFE9E0` / ink `#A9381B` | Child route, alerts, category accent |
+| Mint | `#4FE0BE` / soft `#DDFAF2` / ink `#0A6B59` | Adult route, results, category accent |
+| Sky | `#7DD3FC` / soft `#E1F4FF` / ink `#0C5F88` | Category accent, illustrations |
 
-Additional semantic tokens in `styles.css`: line `#DCD6CB` / `#49443C`; focus `#896B4A` / `#C8B68F`; error and success colors; a warm warning surface for crisis information. Theme follows system preference until the visitor explicitly chooses a theme; the choice is stored locally.
+Additional semantic tokens in `styles.css`: line `#E7E0F6` / strong `#CEC3EF`; focus `#6A4CFF`; error `#B3263C`; success `#0A6B59`; a sunny warning surface for crisis information. The site ships a single bright light theme (no dark palette and no theme toggle); `<meta name="theme-color">` is `#FFFDF6`.
 
 ### Typography and spacing
 
@@ -83,13 +87,16 @@ Additional semantic tokens in `styles.css`: line `#DCD6CB` / `#49443C`; focus `#
 
 | Element | Behavior | Reduced-motion behavior |
 |---|---|---|
-| Section reveal | One-time, subtle 6px entrance for the home process steps only | Content is immediately visible |
+| Hero entrance | One orchestrated 0.72s rise for copy and stage, with 80ms stagger | Content is immediately visible |
+| Section reveal | One-time 18px rise as sections enter the viewport, 70ms stagger among siblings | Content is immediately visible |
+| Ribbon | Slow continuous marquee of words between hero and content; pauses on hover | Static band, no movement |
+| Floating orbs | Two soft radial color halos sit behind the illustration card (sun top-right, mint bottom-left); they do not move | Same |
+| Header | Floating glass pill gains a deeper shadow after 12px of scroll; reading-progress bar fills | Shadow and bar update without transitions |
 | Mobile menu | State change with a short icon transition; closes on Escape or link selection | Transition is removed |
-| Hover/press | Small color/border/1px movement feedback on interactive items | Transition is removed |
-| Theme switch | Immediate palette change; no animated scene transition | Same, without transitions |
-| Autoplay | None | Not applicable |
+| Hover/press | Small lift with hard-shadow growth; buttons press down 2px | Transition is removed |
+| Autoplay | Only the decorative ribbon; no auto-advancing content | Ribbon stops |
 
-The stylesheet honors `prefers-reduced-motion`; there is no looping, parallax, or auto-advancing content.
+The stylesheet honors `prefers-reduced-motion`; there is no parallax and no auto-advancing content.
 
 ## Booking flow and states
 
@@ -107,7 +114,7 @@ The form currently offers WhatsApp, phone, Instagram DM, and Telegram. A Balle p
 ## Accessibility and privacy
 
 - Persian language and `dir="rtl"`; semantic landmarks, one page-level `h1`, a skip link, native `details` disclosures, visible keyboard focus, explicit form labels, grouped radio and checkbox controls, and live status announcements.
-- Minimum 44–48px interaction targets in the main controls; focus is not conveyed by color alone. Check final contrast in both themes against WCAG 2.2 AA, especially the soft-ink text and accent buttons.
+- Minimum 44–48px interaction targets in the main controls; focus is not conveyed by color alone. Check final contrast against WCAG 2.2 AA, especially the soft-ink text, accent buttons and the deep ink variants of the bright category colors.
 - No autoplay, audio, stock/AI photo, third-party tracker, form backend, or analytics collector. The booking text is generated in the visitor’s browser. The user should not enter sensitive personal or clinical information into a public contact message.
 - Crisis copy distinguishes the site from emergency care and lists 115 / 123 for immediate danger in Iran. Keep that copy accurate if the service area changes.
 
@@ -116,7 +123,7 @@ The form currently offers WhatsApp, phone, Instagram DM, and Telegram. A Balle p
 - Each route has a Persian title, concise description, canonical URL, viewport/theme metadata, and self-hosted font preload. The home page retains its ProfessionalService and FAQ structured data; avoid adding qualifications, addresses, availability, fee amounts, or insurance promises that have not been confirmed.
 - Internal navigation uses real static `.html` routes suitable for GitHub Pages. Keep links and canonical paths aligned with the current project URL if the repository or host changes.
 - Static, dependency-free pages keep the interaction surface small. Images have intrinsic dimensions; the about portrait uses a web-friendly JPEG and is lazy-loaded. The decorative route illustrations are inline SVG; the variable font is locally hosted with `font-display: swap`.
-- **INP monitoring:** no telemetry endpoint or analytics provider has been approved, so no interaction data is transmitted. Review field INP in Google Search Console’s Core Web Vitals report / PageSpeed Insights after enough real traffic exists. For pre-release checks, use Chrome DevTools Performance on a representative mobile device and exercise the menu, theme control, checklist, and booking flow; investigate long event handlers before adding a collector. If a collector is later approved, document consent, retention, and data minimization first.
+- **INP monitoring:** no telemetry endpoint or analytics provider has been approved, so no interaction data is transmitted. Review field INP in Google Search Console’s Core Web Vitals report / PageSpeed Insights after enough real traffic exists. For pre-release checks, use Chrome DevTools Performance on a representative mobile device and exercise the menu, checklist, screening tools, and booking flow; investigate long event handlers before adding a collector. If a collector is later approved, document consent, retention, and data minimization first.
 
 ## Initial content plan (8 items)
 

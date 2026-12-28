@@ -1,37 +1,28 @@
 (() => {
   const root = document.documentElement;
   root.classList.add("has-js");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const themeButton = document.getElementById("theme-toggle");
-  const themeColor = document.querySelector('meta[name="theme-color"]');
-  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
-  const themeKey = "nahal-site-theme";
-  const readStoredTheme = () => {
-    try { return localStorage.getItem(themeKey); } catch { return null; }
+  /* Reading progress bar and the raised state of the floating header. */
+  const progress = document.createElement("div");
+  progress.className = "scroll-progress";
+  progress.setAttribute("aria-hidden", "true");
+  document.body.prepend(progress);
+  const header = document.querySelector(".site-header");
+  let scrollTicking = false;
+  const onScroll = () => {
+    scrollTicking = false;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    progress.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    header?.classList.toggle("is-scrolled", window.scrollY > 12);
   };
-  const writeStoredTheme = (theme) => {
-    try { localStorage.setItem(themeKey, theme); } catch { /* Storage can be unavailable in private browsing. */ }
-  };
-  const applyTheme = (theme) => {
-    const selectedTheme = theme === "light" || theme === "dark" ? theme : null;
-    if (selectedTheme) root.dataset.theme = selectedTheme;
-    else root.removeAttribute("data-theme");
-    const dark = selectedTheme === "dark" || (!selectedTheme && systemTheme.matches);
-    if (themeColor) themeColor.content = dark ? "#1A1816" : "#F7F4EF";
-    if (!themeButton) return;
-    themeButton.setAttribute("aria-label", dark ? "فعال‌کردن زمینه روشن" : "فعال‌کردن زمینه تاریک");
-    themeButton.setAttribute("aria-pressed", String(dark));
-  };
-  applyTheme(readStoredTheme());
-  systemTheme.addEventListener?.("change", () => {
-    if (!readStoredTheme()) applyTheme(null);
-  });
-  themeButton?.addEventListener("click", () => {
-    const current = root.dataset.theme || (systemTheme.matches ? "dark" : "light");
-    const next = current === "dark" ? "light" : "dark";
-    writeStoredTheme(next);
-    applyTheme(next);
-  });
+  window.addEventListener("scroll", () => {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(onScroll);
+  }, { passive: true });
+  onScroll();
 
   const menuButton = document.getElementById("nav-toggle");
   const menu = document.getElementById("site-nav");
@@ -54,16 +45,32 @@
   });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeMenu(); });
 
+  /* Sections rise into view once; siblings arrive one after another. */
+  const revealSelectors = [
+    ".section-heading", ".pathway", ".process-step", ".service-path",
+    ".about-visual", ".about-copy", ".practical-grid article", ".resource-teaser",
+    ".faq-list details", ".booking-copy", ".booking-form", ".content-panel",
+    ".resource-card", ".page-hero-art", ".screening-principle",
+    ".screening-filter-panel", ".screening-entry", ".referral-steps li",
+    ".resource-check"
+  ];
+  document.querySelectorAll(revealSelectors.join(",")).forEach((element) => {
+    if (!element.hasAttribute("data-reveal")) element.setAttribute("data-reveal", "");
+  });
   const revealTargets = document.querySelectorAll("[data-reveal]");
-  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if ("IntersectionObserver" in window && !reducedMotion.matches) {
     const observer = new IntersectionObserver((entries, currentObserver) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          currentObserver.unobserve(entry.target);
-        }
+        if (!entry.isIntersecting) return;
+        const siblings = entry.target.parentElement
+          ? Array.from(entry.target.parentElement.children).filter((child) => child.hasAttribute("data-reveal"))
+          : [];
+        const index = Math.max(0, siblings.indexOf(entry.target));
+        entry.target.style.setProperty("--reveal-delay", `${Math.min(index, 4) * 70}ms`);
+        entry.target.classList.add("is-visible");
+        currentObserver.unobserve(entry.target);
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -24px 0px" });
+    }, { threshold: 0.1, rootMargin: "0px 0px -32px 0px" });
     revealTargets.forEach((target) => observer.observe(target));
   } else {
     revealTargets.forEach((target) => target.classList.add("is-visible"));

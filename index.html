@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F7F4EF">
-  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFDF6">
+  <meta name="color-scheme" content="light">
   <title>نهال یحیی‌پور | روان‌شناسی کودک و بزرگسال</title>
   <meta name="description" content="فضایی امن و بدون قضاوت برای گفت‌وگو درباره سلامت روان کودک و بزرگسال. مشاوره آنلاین و حضوری با نهال یحیی‌پور، شماره نظام ۶۱۵۲۴.">
   <link rel="canonical" href="https://drnahaly.ir/">
@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://drnahaly.ir/assets/images/nahal-yahyapour.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/vazirmatn-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -77,9 +77,6 @@
       </nav>
       <div class="nav-actions">
         <a class="nav-phone" href="tel:+989330962728" aria-label="تماس تلفنی با نهال یحیی‌پور"><svg class="contact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h3.2l1.6 4-2 1.8a14 14 0 0 0 5.9 5.9l1.8-2 4 1.6V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5Z"/></svg><bdi dir="ltr">۰۹۳۳ ۰۹۶ ۲۷۲۸</bdi></a>
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="فعال‌کردن زمینه تاریک" title="تغییر زمینه">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.5A8.5 8.5 0 0 1 8.5 3.8a8.7 8.7 0 1 0 11.7 11.7Z"/></svg>
-        </button>
         <a class="button button--small button--primary" href="#booking">رزرو گفت‌وگوی رایگان</a>
       </div>
     </div>
@@ -91,7 +88,7 @@
         <div class="hero-grid">
           <div class="hero-copy">
             <p class="eyebrow">فضایی برای مکث، گفت‌وگو و تغییر</p>
-            <h1 id="hero-title">اگر مدتی است نگرانِ فرزندتان یا حالِ خودتان هستید، اینجا می‌شود <span>بی‌قضاوت</span> شروع کرد.</h1>
+            <h1 id="hero-title">اگر مدتی است نگرانِ فرزندتان یا حالِ خودتان هستید، اینجا می‌شود <span class="mark">بی‌قضاوت</span> شروع کرد.</h1>
             <p class="hero-lead">لازم نیست از قبل بدانید چه باید بگویید. می‌توانیم اول ۱۵ دقیقه رایگان صحبت کنیم؛ درباره‌ی نگرانی شما، امکان همراهی و قدم بعدی.</p>
             <div class="hero-actions">
               <a class="button button--primary" href="#booking">رزرو ۱۵ دقیقه گفت‌وگوی رایگان</a>
@@ -103,10 +100,16 @@
               <li><span aria-hidden="true">✓</span> شماره نظام روان‌شناسی: <bdi>۶۱۵۲۴</bdi></li>
             </ul>
           </div>
-          <figure class="room-figure">
-            <img src="assets/images/consultation-room.svg" width="720" height="560" fetchpriority="high" alt="تصویرسازی از دو صندلی روبه‌روی هم، پنجره‌ای روشن و گیاهی سبز؛ فضایی برای گفت‌وگو">
-            <figcaption>شروع می‌تواند آرام و به‌اندازه‌ی شما باشد.</figcaption>
-          </figure>
+          <div class="hero-stage">
+            <span class="stage-halo stage-halo--sun" aria-hidden="true"></span>
+            <span class="stage-halo stage-halo--mint" aria-hidden="true"></span>
+            <figure class="room-figure">
+              <img src="assets/images/consultation-room.svg" width="720" height="560" fetchpriority="high" alt="تصویرسازی از دو صندلی روبه‌روی هم، پنجره‌ای روشن و گیاهی سبز؛ فضایی برای گفت‌وگو">
+            </figure>
+            <span class="sticker sticker--sun">۱۵ دقیقهٔ اول رایگان</span>
+            <span class="sticker sticker--mint">کودک و بزرگسال</span>
+            <p class="room-caption">شروع می‌تواند آرام و به‌اندازه‌ی شما باشد.</p>
+          </div>
         </div>
 
         <div class="pathways" aria-label="انتخاب مسیر گفتگو">
@@ -137,6 +140,17 @@
         </div>
       </div>
     </section>
+
+    <div class="ribbon" aria-hidden="true">
+      <div class="ribbon-track">
+        <div class="ribbon-group">
+          <span>بی‌قضاوت</span><i>✦</i><span>محرمانه</span><i>✦</i><span>کودک و بزرگسال</span><i>✦</i><span>آنلاین و حضوری</span><i>✦</i><span>۱۵ دقیقهٔ اول رایگان</span><i>✦</i>
+        </div>
+        <div class="ribbon-group">
+          <span>بی‌قضاوت</span><i>✦</i><span>محرمانه</span><i>✦</i><span>کودک و بزرگسال</span><i>✦</i><span>آنلاین و حضوری</span><i>✦</i><span>۱۵ دقیقهٔ اول رایگان</span><i>✦</i>
+        </div>
+      </div>
+    </div>
 
     <section class="section-shell section-shell--raised" id="approach" aria-labelledby="approach-title">
       <div class="wrap approach-grid">
@@ -341,6 +355,6 @@
     </div>
     <div class="wrap footer-bottom"><p>اطلاعات این وب‌سایت جایگزین ارزیابی یا درمان تخصصی نیست.</p><a href="#top">بازگشت به بالا ↑</a><p class="footer-credit">طراحی شده توسط <bdi dir="ltr">۱۲۸Y</bdi></p></div>
   </footer>
-  <script src="script.js?v=8" defer></script>
+  <script src="script.js?v=9" defer></script>
 </body>
 </html>
