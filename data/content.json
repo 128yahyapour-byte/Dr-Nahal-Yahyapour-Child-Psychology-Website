@@ -1,0 +1,25 @@
+{
+  "contact": {
+    "phoneE164": "+989330962728",
+    "phoneDisplay": "۰۹۳۳ ۰۹۶ ۲۷۲۸",
+    "whatsapp": "https://wa.me/989330962728",
+    "instagram": "https://www.instagram.com/nahalyahyapoor/",
+    "instagramDirect": "https://ig.me/m/nahalyahyapoor",
+    "telegram": "https://t.me/Nahal_yhp",
+    "bookingHref": "index.html#booking"
+  },
+  "resume": {
+    "intro": "من نهال یحیی‌پور هستم. در این وب‌سایت، خدمات روان‌شناختی برای کودک و بزرگسال معرفی شده‌اند. این صفحه بر اطلاعات منتشرشده‌ی همین سایت تکیه دارد و جزئیات شغلی یا آموزشیِ تأییدنشده را اضافه نمی‌کند.",
+    "experience": [],
+    "teaching": [],
+    "skills": [
+      { "title": "کودک و خانواده", "description": "خدمات روان‌شناختی برای کودک" },
+      { "title": "بزرگسال", "description": "خدمات روان‌شناختی برای بزرگسال" },
+      { "title": "شیوه‌ی ارائه", "description": "مشاوره‌ی آنلاین و حضوری" }
+    ],
+    "courses": [],
+    "certificates": []
+  },
+  "services": {},
+  "pages": {}
+}

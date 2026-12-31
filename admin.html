@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#F7F6F0">
+  <title>مدیریت محتوا | نهال یحیی‌پور</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+  <div class="login-shell" id="login-shell">
+    <div class="login-card">
+      <img src="apple-touch-icon.png" alt="نشان سایت" width="72" height="72">
+      <h1>مدیریت محتوای سایت</h1>
+      <p>برای ویرایش رزومه، خدمات، صفحه‌های آموزشی، مقاله‌ها و اطلاعات تماس، یک توکن دسترسی گیت‌هاب (Fine-grained PAT) با دسترسی <strong>Contents: Read and write</strong> لازم است. توکن فقط در همین مرورگر ذخیره می‌شود.</p>
+      <div class="field">
+        <label for="login-repo">مخزن (owner/name)</label>
+        <input id="login-repo" type="text" dir="ltr" value="128yahyapour-byte/Dr-Nahal-Yahyapour-Child-Psychology-Website" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="login-token">توکن گیت‌هاب</label>
+        <input id="login-token" type="password" dir="ltr" placeholder="github_pat_…" autocomplete="off">
+      </div>
+      <button class="btn btn-primary btn-block" id="login-btn" type="button">ورود به پنل</button>
+      <p class="status err" id="login-status" role="status" hidden></p>
+      <p class="login-note">این پنل فقط محتوای عمومی سایت را ویرایش می‌کند؛ داده‌های ارزیابی مراجعان در این صفحه ذخیره یا نمایش داده نمی‌شوند. پیش‌نویس‌ها در همین مرورگر می‌مانند و تا زدن دکمهٔ «انتشار» چیزی روی سایت تغییر نمی‌کند.</p>
+    </div>
+  </div>
+
+  <div class="admin-shell" id="admin-shell" hidden>
+    <aside class="side">
+      <div class="side-brand">
+        <strong>پنل مدیریت محتوا</strong>
+        <small>نهال یحیی‌پور</small>
+      </div>
+      <nav class="side-nav" id="side-nav" aria-label="بخش‌های مدیریت">
+        <button type="button" data-tab="resume" class="is-active">رزومه و سوابق</button>
+        <button type="button" data-tab="services">خدمات</button>
+        <button type="button" data-tab="pages">صفحه‌های آموزشی</button>
+        <button type="button" data-tab="articles">مقاله‌ها</button>
+        <button type="button" data-tab="credentials">مدارک و گواهی‌ها</button>
+        <button type="button" data-tab="contact">تماس و رزرو</button>
+      </nav>
+      <div class="side-foot">
+        <p>مخزن: <span id="repo-label" dir="ltr"></span></p>
+        <p><a href="index.html" target="_blank" rel="noopener">نمایش سایت ↗</a></p>
+        <p><button type="button" class="link-btn" id="logout-btn">خروج</button></p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-head">
+        <div>
+          <h1 id="admin-title">رزومه و سوابق</h1>
+          <p id="admin-subtitle">متن معرفی، سوابق، تدریس، مهارت‌ها و دوره‌ها</p>
+        </div>
+        <div class="head-status">
+          <span class="badge" id="draft-badge" hidden>تغییرات منتشرنشده</span>
+          <span class="status" id="global-status" role="status" hidden></span>
+        </div>
+      </header>
+
+      <div class="view" id="view-resume">
+        <section class="card">
+          <h2>معرفی کوتاه صفحهٔ «درباره من»</h2>
+          <div class="field">
+            <label for="resume-intro">متن معرفی (پاراگراف صفحهٔ درباره من)</label>
+            <textarea id="resume-intro" rows="4"></textarea>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>سوابق حرفه‌ای</h2><p>هر ردیف یک سابقه با بازهٔ زمانی، عنوان، محل و توضیح است.</p></div>
+            <button type="button" class="btn btn-small" data-add-row="experience">افزودن سابقه</button>
+          </div>
+          <div class="rows" id="resume-experience"></div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>تدریس و فعالیت آموزشی</h2></div>
+            <button type="button" class="btn btn-small" data-add-row="teaching">افزودن مورد</button>
+          </div>
+          <div class="rows" id="resume-teaching"></div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>مهارت‌ها و حوزه‌های فعالیت</h2></div>
+            <button type="button" class="btn btn-small" data-add-row="skills">افزودن دسته</button>
+          </div>
+          <div class="rows" id="resume-skills"></div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>دوره‌های تخصصی</h2><p>فقط موارد دارای مدرک یا شاهد واقعی را وارد کنید.</p></div>
+            <button type="button" class="btn btn-small" data-add-row="courses">افزودن دوره</button>
+          </div>
+          <div class="rows" id="resume-courses"></div>
+        </section>
+        <div class="actions">
+          <button type="button" class="btn" data-preview="resume">پیش‌نمایش</button>
+          <button type="button" class="btn" data-save-draft="resume">ذخیرهٔ پیش‌نویس</button>
+          <button type="button" class="btn btn-primary" data-publish="content">انتشار تغییرات</button>
+        </div>
+      </div>
+
+      <div class="view" id="view-services" hidden>
+        <section class="card">
+          <div class="field">
+            <label for="service-select">انتخاب خدمت</label>
+            <select id="service-select"></select>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="service-title">عنوان خدمت</label><input id="service-title" type="text"></div>
+            <div class="field"><label for="service-kicker">برچسب کوتاه کارت</label><input id="service-kicker" type="text"></div>
+          </div>
+          <div class="field"><label for="service-summary">خلاصهٔ کارت در فهرست خدمات</label><textarea id="service-summary" rows="2"></textarea></div>
+          <div class="field"><label for="service-intro">متن معرفی صفحهٔ خدمت</label><textarea id="service-intro" rows="3"></textarea></div>
+          <div class="grid-2">
+            <div class="field"><label for="service-audience">مخاطب</label><textarea id="service-audience" rows="3"></textarea></div>
+            <div class="field"><label for="service-use">کاربرد</label><textarea id="service-use" rows="3"></textarea></div>
+            <div class="field"><label for="service-what">در این خدمت چه اتفاقی می‌افتد؟</label><textarea id="service-what" rows="3"></textarea></div>
+            <div class="field"><label for="service-not">چه چیزی نیست؟</label><textarea id="service-not" rows="3"></textarea></div>
+          </div>
+          <h3>روند دریافت خدمت</h3>
+          <div class="rows" id="service-steps"></div>
+          <div class="field"><label for="service-limits">محدودیت‌ها (هر پاراگراف در یک خط)</label><textarea id="service-limits" rows="4"></textarea></div>
+          <div class="field"><label for="service-note">نکتهٔ پایانی صفحهٔ خدمت</label><textarea id="service-note" rows="2"></textarea></div>
+        </section>
+        <div class="actions">
+          <button type="button" class="btn" data-preview="service">پیش‌نمایش</button>
+          <button type="button" class="btn" data-save-draft="services">ذخیرهٔ پیش‌نویس</button>
+          <button type="button" class="btn btn-primary" data-publish="content">انتشار تغییرات</button>
+        </div>
+      </div>
+
+      <div class="view" id="view-pages" hidden>
+        <section class="card">
+          <div class="field">
+            <label for="page-select">انتخاب صفحهٔ آموزشی</label>
+            <select id="page-select">
+              <option value="for-children">برای فرزندم نگرانم</option>
+              <option value="for-adults">برای خودم آماده‌ام</option>
+              <option value="resources">منابع و راهنماهای کوتاه</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="page-eyebrow">برچسب بالای عنوان</label><input id="page-eyebrow" type="text"></div>
+            <div class="field"><label for="page-title">عنوان صفحه</label><input id="page-title" type="text"></div>
+          </div>
+          <div class="field"><label for="page-intro">متن معرفی صفحه</label><textarea id="page-intro" rows="3"></textarea></div>
+          <div class="card-head">
+            <div><h3 id="page-items-title">موضوع‌ها</h3></div>
+            <button type="button" class="btn btn-small" id="page-add-item">افزودن مورد</button>
+          </div>
+          <div class="rows" id="page-items"></div>
+          <div class="field"><label for="page-note">نکتهٔ پایانی</label><textarea id="page-note" rows="2"></textarea></div>
+        </section>
+        <div class="actions">
+          <button type="button" class="btn" data-preview="page">پیش‌نمایش</button>
+          <button type="button" class="btn" data-save-draft="pages">ذخیرهٔ پیش‌نویس</button>
+          <button type="button" class="btn btn-primary" data-publish="content">انتشار تغییرات</button>
+        </div>
+      </div>
+
+      <div class="view" id="view-articles" hidden>
+        <div class="articles-layout">
+          <section class="card articles-list-card">
+            <div class="card-head">
+              <div><h2>مقاله‌ها</h2><p>مقاله‌های منتشرشده و پیش‌نویس‌های محلی</p></div>
+              <button type="button" class="btn btn-small" id="article-new">مقالهٔ جدید</button>
+            </div>
+            <div class="article-list" id="article-list"></div>
+          </section>
+          <section class="card" id="article-editor">
+            <div class="card-head">
+              <div><h2 id="article-editor-title">ویرایش مقاله</h2><p id="article-editor-hint">عنوان، نشانی یکتا و متادیتای سئو را کامل کنید.</p></div>
+              <span class="badge" id="article-state-badge" hidden></span>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="article-title">عنوان مقاله</label><input id="article-title" type="text"></div>
+              <div class="field"><label for="article-slug">نشانی یکتا (slug)</label><input id="article-slug" type="text" dir="ltr" placeholder="child-sleep-routine"><span class="hint" id="article-path-hint">نشانی نهایی: articles/…html</span></div>
+            </div>
+            <div class="field"><label for="article-meta">توضیح متا (meta description)</label><textarea id="article-meta" rows="2" maxlength="170"></textarea></div>
+            <div class="grid-2">
+              <div class="field"><label for="article-image">تصویر مقاله (نشانی فایل یا URL)</label><input id="article-image" type="text" dir="ltr" placeholder="assets/images/…"></div>
+              <div class="field"><label for="article-alt">متن جایگزین تصویر (alt)</label><input id="article-alt" type="text"></div>
+            </div>
+            <div class="field"><label for="article-excerpt">خلاصهٔ نمایش در صفحهٔ اصلی</label><textarea id="article-excerpt" rows="2"></textarea></div>
+            <div class="field"><label for="article-body">متن مقاله (پاراگراف‌ها با خط خالی؛ تیتر با ## و فهرست با -)</label><textarea id="article-body" rows="10"></textarea></div>
+            <p class="hint" id="article-slug-lock" hidden>پس از انتشار، نشانی مقاله ثابت می‌ماند؛ می‌توانید متن و متادیتا را اصلاح و دوباره منتشر کنید.</p>
+            <div class="actions">
+              <button type="button" class="btn" id="article-preview">پیش‌نمایش</button>
+              <button type="button" class="btn" id="article-draft">ذخیرهٔ پیش‌نویس</button>
+              <button type="button" class="btn btn-primary" id="article-publish">انتشار مقاله</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="view" id="view-credentials" hidden>
+        <div class="articles-layout">
+          <section class="card">
+            <h2>افزودن یا ویرایش مدرک</h2>
+            <input type="hidden" id="cred-id">
+            <div class="grid-2">
+              <div class="field"><label for="cred-title">عنوان مدرک</label><input id="cred-title" type="text"></div>
+              <div class="field"><label for="cred-issuer">صادرکننده</label><input id="cred-issuer" type="text"></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="cred-year">سال</label><input id="cred-year" type="text"></div>
+              <div class="field"><label for="cred-status">وضعیت تأیید (داخلی، جدا از متن عمومی)</label><select id="cred-status"><option value="pending">در انتظار بررسی</option><option value="verified">تأییدشده</option><option value="rejected">ردشده</option></select></div>
+            </div>
+            <div class="field"><label for="cred-alt">متن جایگزین تصویر مدرک</label><input id="cred-alt" type="text"></div>
+            <div class="field"><label for="cred-file">فایل واقعی مدرک (تصویر)</label><input id="cred-file" type="file" accept="image/*"><span class="hint" id="cred-file-hint">فایل تا زمان انتشار در همین نشست نگه داشته می‌شود و سپس در assets/certificates ذخیره می‌شود.</span></div>
+            <div class="field"><label><input type="checkbox" id="cred-public" checked> نمایش تصویر مدرک در صفحهٔ عمومی «درباره من»</label></div>
+            <div class="field"><label for="cred-note">یادداشت داخلی</label><textarea id="cred-note" rows="2"></textarea></div>
+            <div class="actions">
+              <button type="button" class="btn" id="cred-clear">پاک‌کردن فرم</button>
+              <button type="button" class="btn btn-primary" id="cred-save">ثبت در فهرست</button>
+            </div>
+          </section>
+          <section class="card">
+            <h2>فهرست مدارک</h2>
+            <p class="hint">وضعیت تأیید فقط در همین پنل دیده می‌شود و در صفحهٔ عمومی نمایش داده نمی‌شود.</p>
+            <div class="rows" id="cred-list"></div>
+            <div class="actions">
+              <button type="button" class="btn" data-preview="credentials">پیش‌نمایش</button>
+              <button type="button" class="btn" data-save-draft="credentials">ذخیرهٔ پیش‌نویس</button>
+              <button type="button" class="btn btn-primary" data-publish="credentials">بارگذاری و انتشار</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="view" id="view-contact" hidden>
+        <section class="card">
+          <h2>اطلاعات تماس و مسیر رزرو</h2>
+          <p class="hint">این مقادیر در همهٔ صفحه‌ها جایگزین نمونه‌های فعلی می‌شوند.</p>
+          <div class="grid-2">
+            <div class="field"><label for="contact-phone">شمارهٔ تماس (لینک tel)</label><input id="contact-phone" type="text" dir="ltr" placeholder="+989330962728"></div>
+            <div class="field"><label for="contact-display">شمارهٔ نمایشی</label><input id="contact-display" type="text"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="contact-whatsapp">نشانی واتس‌اپ</label><input id="contact-whatsapp" type="text" dir="ltr"></div>
+            <div class="field"><label for="contact-instagram">نشانی اینستاگرام</label><input id="contact-instagram" type="text" dir="ltr"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="contact-instagram-direct">نشانی دایرکت اینستاگرام</label><input id="contact-instagram-direct" type="text" dir="ltr"></div>
+            <div class="field"><label for="contact-telegram">نشانی تلگرام</label><input id="contact-telegram" type="text" dir="ltr"></div>
+          </div>
+          <div class="field"><label for="contact-booking">مسیر رزرو</label><input id="contact-booking" type="text" dir="ltr" placeholder="index.html#booking"><span class="hint">مثلاً index.html#booking؛ همهٔ دکمه‌های رزرو به همین نشانی وصل می‌شوند.</span></div>
+        </section>
+        <div class="actions">
+          <button type="button" class="btn" data-preview="contact">پیش‌نمایش</button>
+          <button type="button" class="btn" data-save-draft="contact">ذخیرهٔ پیش‌نویس</button>
+          <button type="button" class="btn btn-primary" data-publish="content">انتشار تغییرات</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="preview-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+      <div class="modal-head">
+        <h2 id="preview-title">پیش‌نمایش</h2>
+        <button type="button" class="btn btn-small" id="preview-close">بستن ×</button>
+      </div>
+      <iframe id="preview-frame" title="پیش‌نمایش محتوا"></iframe>
+    </div>
+  </div>
+
+  <script src="assets/js/admin-content.js?v=1" defer></script>
+</body>
+</html>

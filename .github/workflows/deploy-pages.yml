@@ -25,10 +25,26 @@ jobs:
         uses: actions/checkout@v6
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Check JavaScript syntax
+        run: node --check script.js && node --check assessment-config.js && node --check assessment.js && node --check report.js && node --check assessment-admin.js && node --check assets/js/content.js && node --check assets/js/admin-content.js
+      - name: Prepare public site without backend source
+        env:
+          ASSESSMENT_PUBLISHABLE_KEY: ${{ vars.ASSESSMENT_PUBLISHABLE_KEY }}
+        run: |
+          mkdir -p _site
+          rsync -a --delete --exclude='/.git/' --exclude='/.github/' --exclude='/supabase/' --exclude='/data/credentials-admin.json' --exclude='/_site/' ./ _site/
+          cat > _site/assessment-config.js <<EOF
+          window.ASSESSMENT_CONFIG = Object.freeze({
+            endpoint: "https://lbchvrgihkygqckmnkgp.supabase.co/functions/v1/assessment-flow",
+            adminEndpoint: "https://lbchvrgihkygqckmnkgp.supabase.co/functions/v1/assessment-admin",
+            publishableKey: "$ASSESSMENT_PUBLISHABLE_KEY"
+          });
+          EOF
+
       - name: Upload website files
         uses: actions/upload-pages-artifact@v4
         with:
-          path: .
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

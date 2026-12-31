@@ -89,6 +89,8 @@
     };
     let preparedText = "";
     let prepareTimer = null;
+    let requestController = null;
+    let requestVersion = 0;
 
     const setStatus = (text, state = "") => {
       status.textContent = text;
@@ -98,6 +100,9 @@
     };
     const clearPrepared = () => {
       if (prepareTimer) window.clearTimeout(prepareTimer);
+      if (requestController) requestController.abort();
+      requestController = null;
+      requestVersion += 1;
       actions.hidden = true;
       continueLink.removeAttribute("href");
       preparedText = "";
@@ -118,17 +123,24 @@
       event.target.setAttribute("aria-invalid", "true");
     }, true);
 
+    const audienceError = document.getElementById("audience-error");
+    const clearAudienceError = () => {
+      if (!bookingForm.querySelector('input[name="audience"]:checked')) return;
+      audienceError.hidden = true;
+      bookingForm.querySelectorAll('input[name="audience"]').forEach((choice) => choice.removeAttribute("aria-invalid"));
+    };
+
     bookingForm.querySelectorAll("input, textarea, select").forEach((field) => {
       field.addEventListener("input", () => {
         field.removeAttribute("aria-invalid");
         if (errorFor[field.id]) errorFor[field.id].hidden = true;
-        document.getElementById("audience-error").hidden = !bookingForm.querySelector('input[name="audience"]:checked');
+        if (field.name === "audience") clearAudienceError();
         clearPrepared();
       });
       field.addEventListener("change", () => {
         field.removeAttribute("aria-invalid");
         if (errorFor[field.id]) errorFor[field.id].hidden = true;
-        if (field.name === "audience") document.getElementById("audience-error").hidden = true;
+        if (field.name === "audience") clearAudienceError();
         clearPrepared();
       });
     });
@@ -137,34 +149,75 @@
       const code = digit.charCodeAt(0);
       return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
     });
+    const liveContact = () => (window.__siteContent && window.__siteContent.contact) || {};
     const channelInfo = {
-      whatsapp: { label: "واتس‌اپ", href: (text) => `https://wa.me/989330962728?text=${encodeURIComponent(text)}`, cta: "ادامه در واتس‌اپ", target: "_blank" },
-      phone: { label: "تماس تلفنی", href: () => "tel:+989330962728", cta: "تماس با نهال یحیی‌پور", target: "_self" },
-      instagram: { label: "دایرکت اینستاگرام", href: () => "https://ig.me/m/nahalyahyapoor", cta: "بازکردن دایرکت اینستاگرام", target: "_blank" },
-      telegram: { label: "تلگرام", href: () => "https://t.me/Nahal_yhp", cta: "بازکردن تلگرام", target: "_blank" },
+      whatsapp: { label: "واتس‌اپ", href: (text) => `${String(liveContact().whatsapp || "https://wa.me/989330962728").split("?")[0]}?text=${encodeURIComponent(text)}`, cta: "ادامه در واتس‌اپ", target: "_blank" },
+      phone: { label: "تماس تلفنی", href: () => `tel:${liveContact().phoneE164 || "+989330962728"}`, cta: "تماس با نهال یحیی‌پور", target: "_self" },
+      instagram: { label: "دایرکت اینستاگرام", href: () => liveContact().instagramDirect || "https://ig.me/m/nahalyahyapoor", cta: "بازکردن دایرکت اینستاگرام", target: "_blank" },
+      telegram: { label: "تلگرام", href: () => liveContact().telegram || "https://t.me/Nahal_yhp", cta: "بازکردن تلگرام", target: "_blank" },
     };
 
-    bookingForm.addEventListener("submit", (event) => {
+    bookingForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       clearPrepared();
+      const currentRequest = requestVersion;
       const data = new FormData(bookingForm);
       const selected = data.get("audience");
       const channel = channelInfo[data.get("channel")];
+      const storeRequest = document.getElementById("booking-storage-consent").checked;
       if (!selected || !channel) {
         setStatus("برای ساخت پیام، مسیر مراجعه و راه ارتباطی را انتخاب کنید.", "error");
         return;
       }
 
+      const name = String(data.get("name") || "").trim();
+      const contact = toLatinDigits(String(data.get("contact") || "").trim());
+      const topic = String(data.get("topic") || "").trim();
+      let storageMessage = storeRequest
+        ? "درخواست برای پیگیری ذخیره نشد؛ پیام را می‌توانید خودتان ارسال کنید."
+        : "درخواست در سامانه ذخیره نمی‌شود؛ فقط متن پیام در همین مرورگر آماده می‌شود.";
       submitButton.disabled = true;
-      submitButton.textContent = "در حال آماده‌سازی پیام…";
+      submitButton.textContent = storeRequest ? "در حال ثبت و آماده‌سازی…" : "در حال آماده‌سازی پیام…";
       bookingForm.setAttribute("aria-busy", "true");
-      setStatus("پیام در همین مرورگر آماده می‌شود؛ اطلاعات شما ذخیره نمی‌شود.");
+      setStatus(storeRequest ? "در حال ذخیرهٔ اطلاعات حداقلی با رضایت شما…" : "پیام در همین مرورگر آماده می‌شود؛ اطلاعاتی به سامانه فرستاده نمی‌شود.");
+
+      if (storeRequest) {
+        const config = window.ASSESSMENT_CONFIG || {};
+        const controller = new AbortController();
+        requestController = controller;
+        const timeout = window.setTimeout(() => controller.abort(), 12000);
+        try {
+          if (!config.endpoint || !config.publishableKey) throw new Error("backend_not_configured");
+          const response = await fetch(config.endpoint, {
+            method: "POST",
+            headers: { apikey: config.publishableKey, "Content-Type": "application/json" },
+            cache: "no-store",
+            signal: controller.signal,
+            body: JSON.stringify({
+              action: "booking",
+              bookingConsent: true,
+              name,
+              audienceGroup: selected === "فرزندم" ? "children" : "adults",
+              channel: data.get("channel"),
+              contactDetail: contact,
+              consentVersion: "booking-consent-fa-v1",
+            }),
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.stored !== true) throw new Error(result.error || "booking_request_failed");
+          storageMessage = "اطلاعات حداقلی درخواست برای پیگیری ذخیره شد؛ متن موضوع فقط در پیام شماست.";
+        } catch {
+          storageMessage = "ذخیره‌سازی انجام نشد؛ پیام را می‌توانید خودتان ارسال کنید یا بعداً دوباره تلاش کنید.";
+        } finally {
+          window.clearTimeout(timeout);
+          requestController = null;
+        }
+        if (currentRequest !== requestVersion) return;
+      }
 
       prepareTimer = window.setTimeout(() => {
+        if (currentRequest !== requestVersion) return;
         try {
-          const name = String(data.get("name") || "").trim();
-          const contact = toLatinDigits(String(data.get("contact") || "").trim());
-          const topic = String(data.get("topic") || "").trim();
           preparedText = [
             "درخواست گفت‌وگوی اولیه ۱۵ دقیقه‌ای",
             `نام: ${name}`,
@@ -180,7 +233,7 @@
           bookingForm.setAttribute("aria-busy", "false");
           submitButton.disabled = false;
           submitButton.textContent = "آماده‌سازی پیام رزرو";
-          setStatus("پیام آماده شد. برای ارسال، دکمه‌ی کانال انتخابی را بزنید و پیام را خودتان ارسال کنید.", "success");
+          setStatus(`${storageMessage} برای ارسال، دکمهٔ کانال انتخابی را بزنید و پیام را خودتان بفرستید.`, storeRequest && storageMessage.startsWith("ذخیره‌سازی انجام نشد") ? "error" : "success");
           continueLink.focus();
         } catch {
           bookingForm.setAttribute("aria-busy", "false");
@@ -231,112 +284,42 @@
 
   const screeningFilters = document.getElementById("screening-filters");
   if (screeningFilters) {
-    const ageFilter = document.getElementById("screening-age");
+    const categoryFilter = document.getElementById("screening-category");
     const topicFilter = document.getElementById("screening-topic");
+    const searchField = document.getElementById("screening-search");
     const cards = Array.from(document.querySelectorAll("[data-screening-card]"));
+    const sections = Array.from(document.querySelectorAll("[data-screening-section]"));
     const emptyState = document.getElementById("screening-empty");
     const count = document.getElementById("screening-count");
-    const list = document.getElementById("screening-list");
-    const picker = document.createElement("div");
-    picker.className = "screening-picker";
-    picker.setAttribute("role", "group");
-    picker.setAttribute("aria-label", "انتخاب ابزار غربالگری");
-    let selectedCard = null;
+    const formatCount = new Intl.NumberFormat("fa-IR");
+    const normalize = (value) => String(value || "")
+      .toLocaleLowerCase("fa")
+      .replace(/[\u064b-\u065f\u0670]/g, "")
+      .replace(/[\s\u200c]+/g, " ")
+      .trim();
 
-    const entries = cards.map((card, index) => {
-      const toolId = card.querySelector("[data-screener]")?.dataset.screener || `tool-${index + 1}`;
-      const code = card.querySelector(".screening-code")?.textContent.trim() || "ابزار غربالگری";
-      const titleText = card.querySelector(".screening-entry-body h3")?.textContent.trim() || code;
-      const topicText = card.querySelector(".screening-label")?.textContent.trim() || "غربالگری";
-      const audienceText = card.querySelector(".screening-audience")?.textContent.trim() || "";
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "screening-picker-button";
-      button.setAttribute("aria-pressed", "false");
-      card.id = `screening-card-${toolId}`;
-      button.setAttribute("aria-controls", card.id);
-      button.setAttribute("aria-label", `انتخاب ${code}: ${titleText}؛ ${topicText}؛ ${audienceText}`);
-
-      const top = document.createElement("span");
-      top.className = "screening-picker-top";
-      const codeLabel = document.createElement("span");
-      codeLabel.className = "screening-picker-code";
-      codeLabel.dir = "ltr";
-      codeLabel.textContent = code;
-      const topicLabel = document.createElement("span");
-      topicLabel.className = "screening-picker-topic";
-      topicLabel.textContent = topicText;
-      top.append(codeLabel, topicLabel);
-
-      const title = document.createElement("span");
-      title.className = "screening-picker-title";
-      title.textContent = titleText;
-      const audience = document.createElement("span");
-      audience.className = "screening-picker-audience";
-      audience.textContent = audienceText;
-      button.append(top, title, audience);
-
-      const returnButton = document.createElement("button");
-      returnButton.type = "button";
-      returnButton.className = "screening-return button button--secondary";
-      returnButton.textContent = "بازگشت به فهرست ابزارها";
-      card.querySelector(".screening-entry-body")?.prepend(returnButton);
-      card.hidden = true;
-
-      button.addEventListener("click", () => {
-        cards.forEach((entry) => { entry.hidden = entry !== card; });
-        entries.forEach((entry) => entry.button.setAttribute("aria-pressed", String(entry.card === card)));
-        selectedCard = card;
-        count.textContent = `ابزار ${code} انتخاب شد؛ پرسش‌ها در همین صفحه نمایش داده می‌شوند.`;
-        card.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
-        const heading = card.querySelector(".screening-entry-body h3");
-        if (heading) {
-          heading.setAttribute("tabindex", "-1");
-          heading.focus({ preventScroll: true });
-        }
-      });
-
-      returnButton.addEventListener("click", () => {
-        card.hidden = true;
-        button.setAttribute("aria-pressed", "false");
-        selectedCard = null;
-        count.textContent = `${new Intl.NumberFormat("fa-IR").format(entries.filter((entry) => !entry.button.hidden).length)} ابزار در فهرست هستند. برای شروع، یک ابزار را انتخاب کنید.`;
-        picker.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
-        button.focus({ preventScroll: true });
-      });
-
-      picker.append(button);
-      return { card, button };
-    });
-
-    list.before(picker);
-
-    const updateScreeningList = () => {
+    const updateScreeningDirectory = () => {
+      const query = normalize(searchField.value);
       let visible = 0;
-      entries.forEach(({ card, button }) => {
-        const matchesAge = !ageFilter.value || card.dataset.age === ageFilter.value;
+      cards.forEach((card) => {
+        const matchesCategory = !categoryFilter.value || card.dataset.group === categoryFilter.value;
         const matchesTopic = !topicFilter.value || card.dataset.topic === topicFilter.value;
-        button.hidden = !(matchesAge && matchesTopic);
-        if (!button.hidden) visible += 1;
+        const matchesSearch = !query || normalize(card.textContent).includes(query);
+        card.hidden = !(matchesCategory && matchesTopic && matchesSearch);
+        if (!card.hidden) visible += 1;
       });
-      if (selectedCard) {
-        const selectedEntry = entries.find((entry) => entry.card === selectedCard);
-        if (selectedEntry?.button.hidden) {
-          selectedCard.hidden = true;
-          selectedEntry.button.setAttribute("aria-pressed", "false");
-          selectedCard = null;
-        }
-      }
+      sections.forEach((section) => {
+        section.hidden = !section.querySelector("[data-screening-card]:not([hidden])");
+      });
       emptyState.hidden = visible > 0;
-      count.textContent = selectedCard
-        ? `ابزار انتخاب‌شده باز است؛ ${new Intl.NumberFormat("fa-IR").format(visible)} ابزار با فیلترهای فعلی پیدا شد.`
-        : `${new Intl.NumberFormat("fa-IR").format(visible)} ابزار در فهرست هستند. برای شروع، یک ابزار را انتخاب کنید.`;
+      count.textContent = visible
+        ? `${formatCount.format(visible)} کارت برای مرور پیدا شد.`
+        : "کارت منطبقی پیدا نشد؛ فیلترها را تغییر دهید.";
     };
-    ageFilter.addEventListener("change", updateScreeningList);
-    topicFilter.addEventListener("change", updateScreeningList);
-    updateScreeningList();
-  }
 
-  /* The screening questionnaires themselves are rendered and scored by
-     assets/js/screeners.js on the screening page. */
+    categoryFilter.addEventListener("change", updateScreeningDirectory);
+    topicFilter.addEventListener("change", updateScreeningDirectory);
+    searchField.addEventListener("input", updateScreeningDirectory);
+    updateScreeningDirectory();
+  }
 })();

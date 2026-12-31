@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://lbchvrgihkygqckmnkgp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="theme-color" content="#F7F6F0">
+  <title>مدیریت ارزیابی‌ها | نهال یحیی‌پور</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="assets/css/assessment-admin.css">
+</head>
+<body>
+  <a class="skip-link" href="#admin-main">رفتن به محتوای اصلی</a>
+
+  <main class="login-shell" id="login-shell">
+    <section class="login-card" aria-labelledby="login-title">
+      <img src="apple-touch-icon.png" alt="" width="64" height="64">
+      <p class="eyebrow">سامانهٔ خصوصی کارکنان</p>
+      <h1 id="login-title">مدیریت ارزیابی‌ها</h1>
+      <p>ورود فقط برای نشانی‌های ایمیلی که مدیر سامانه از پیش مجاز کرده است. پیوند ورود یک‌بارمصرف است؛ ایجاد حساب از این صفحه ممکن نیست.</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="login-email">ایمیل کاری</label>
+          <input id="login-email" name="email" type="email" dir="ltr" autocomplete="email" inputmode="email" maxlength="254" required>
+        </div>
+        <button class="button button--primary button--wide" id="login-submit" type="submit">فرستادن پیوند ورود</button>
+      </form>
+      <p class="status" id="login-status" role="status" aria-live="polite" hidden></p>
+      <p class="privacy-note">توکن نشست فقط در حافظهٔ همین صفحه می‌ماند و در ذخیره‌سازی مرورگر نوشته نمی‌شود. برای پایان نشست، «خروج» را بزنید.</p>
+    </section>
+  </main>
+
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar" aria-label="بخش‌های سامانه">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">ن</span>
+        <div><strong>مدیریت ارزیابی‌ها</strong><small>نهال یحیی‌پور</small></div>
+      </div>
+      <nav class="sidebar-nav" id="admin-nav">
+        <button type="button" data-view="overview" class="is-active">نمای کلی</button>
+        <button type="button" data-view="assessments" data-roles="clinician,administrator" hidden>پرونده‌های ارزیابی</button>
+        <button type="button" data-view="bookings" data-roles="intake,administrator" hidden>درخواست‌های رزرو</button>
+        <button type="button" data-view="instruments" data-roles="administrator" hidden>ابزارها و نسخه‌ها</button>
+        <button type="button" data-view="retention" data-roles="administrator" hidden>نگهداری داده</button>
+        <button type="button" data-view="audit" data-roles="administrator" hidden>گزارش دسترسی</button>
+        <button type="button" data-view="staff" data-roles="administrator" hidden>کارکنان و نقش‌ها</button>
+      </nav>
+      <div class="sidebar-foot">
+        <p class="staff-email" id="staff-email" dir="ltr"></p>
+        <span class="role-pill" id="staff-role"></span>
+        <button class="button button--quiet button--wide" id="logout-button" type="button">خروج امن</button>
+      </div>
+    </aside>
+
+    <main class="main" id="admin-main" tabindex="-1">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">سامانهٔ خصوصی · دسترسی ثبت می‌شود</p>
+          <h1 id="view-title">نمای کلی</h1>
+          <p id="view-description">نمای محدود به نقش شما از کارهای مجاز امروز.</p>
+        </div>
+        <span class="session-indicator"><span aria-hidden="true"></span> نشست امن</span>
+      </header>
+      <p class="status global-status" id="admin-status" role="status" aria-live="polite" hidden></p>
+
+      <section class="view" id="view-overview" aria-labelledby="view-title">
+        <div class="metrics-grid" id="dashboard-metrics" aria-live="polite">
+          <p class="empty-state">در حال دریافت نمای کلی…</p>
+        </div>
+        <section class="panel notice-panel">
+          <h2>اصل دسترسی حداقلی</h2>
+          <p>هر نقش فقط بخش‌های لازم برای کار خود را می‌بیند. پاسخ‌ها و یادداشت‌های تخصصی در API عمومی یا صفحهٔ مدیریت محتوای سایت در دسترس نیستند؛ هر دسترسی کارکنان در گزارش دسترسی ثبت می‌شود.</p>
+        </section>
+      </section>
+
+      <section class="view" id="view-assessments" hidden aria-labelledby="view-title">
+        <section class="panel">
+          <div class="panel-heading">
+            <div><h2>جست‌وجوی پرونده</h2><p>شناسهٔ پرونده یا شناسهٔ ارزیابی، بازهٔ تاریخ و کد ابزار را می‌توانید ترکیب کنید.</p></div>
+          </div>
+          <form class="filter-grid" id="assessment-search-form">
+            <div class="field"><label for="assessment-id-filter">شناسهٔ پرونده یا شناسهٔ ارزیابی</label><input id="assessment-id-filter" name="id" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="UUID پرونده یا شناسهٔ ۳۲ نویسه"></div>
+            <div class="field"><label for="assessment-instrument-filter">ابزار</label><select id="assessment-instrument-filter" name="instrumentCode"><option value="">همهٔ ابزارها</option></select></div>
+            <div class="field"><label for="assessment-from-filter">از تاریخ</label><input id="assessment-from-filter" name="fromDate" type="date"></div>
+            <div class="field"><label for="assessment-to-filter">تا تاریخ</label><input id="assessment-to-filter" name="toDate" type="date"></div>
+            <button class="button button--primary" type="submit">جست‌وجو</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <caption>پرونده‌های منطبق — حداکثر ۵۰ مورد تازه</caption>
+              <thead><tr><th scope="col">شناسه</th><th scope="col">ابزار</th><th scope="col">گروه و سن</th><th scope="col">وضعیت</th><th scope="col">زمان ثبت</th><th scope="col">جزئیات</th></tr></thead>
+              <tbody id="assessment-results"><tr><td colspan="6" class="table-empty">برای جست‌وجو فیلتر وارد کنید.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel detail-panel" id="assessment-detail" hidden aria-labelledby="assessment-detail-title">
+          <div class="panel-heading"><div><h2 id="assessment-detail-title">جزئیات پرونده</h2><p id="assessment-detail-meta"></p></div><button class="button button--quiet" id="assessment-detail-close" type="button">بستن</button></div>
+          <div id="assessment-detail-content"></div>
+          <div class="detail-actions"><button class="button button--secondary" id="assessment-open-cbt" type="button" hidden>پنل پروتکل CBT</button><button class="button button--danger" id="assessment-delete" type="button">حذف پرونده و یادداشت‌ها</button></div>
+          <section class="notes-section" id="case-notes-section" hidden aria-labelledby="case-notes-title">
+            <h3 id="case-notes-title">یادداشت تخصصی</h3>
+            <p class="field-hint">فقط درمانگران مجاز این بخش را می‌بینند. یادداشت‌ها در گزارش عمومی یا پیام رزرو نمایش داده نمی‌شوند.</p>
+            <div class="notes-list" id="case-notes-list"></div>
+            <form id="case-note-form">
+              <div class="field"><label for="case-note-input">افزودن یادداشت</label><textarea id="case-note-input" maxlength="6000" rows="4" required></textarea></div>
+              <button class="button button--primary" type="submit">ثبت یادداشت</button>
+            </form>
+          </section>
+        </section>
+      </section>
+
+      <section class="view" id="view-cbt" hidden aria-labelledby="view-title">
+        <section class="panel" id="cbt-case-summary">
+          <div class="panel-heading">
+            <div><h2>پیش‌نویس پروتکل CBT</h2><p>این بخش فقط برای درمانگران مجاز است؛ متن پیش از تأیید متخصص به مراجع نمایش داده نمی‌شود.</p></div>
+            <button class="button button--secondary" id="cbt-back-to-case" type="button">بازگشت به پرونده</button>
+          </div>
+          <p class="field-hint" id="cbt-case-meta">در حال دریافت پرونده…</p>
+        </section>
+
+        <section class="panel notice-panel" id="cbt-insufficient" hidden>
+          <h2>ساخت پیش‌نویس متوقف شد</h2>
+          <p id="cbt-insufficient-intro">برای ساخت پیش‌نویس، داده‌های زیر کامل نیست:</p>
+          <ul id="cbt-insufficient-list"></ul>
+        </section>
+
+        <section class="panel" id="cbt-builder" hidden>
+          <div class="panel-heading"><div><h2>ورودی‌های ساخت پیش‌نویس</h2><p>اطلاعات بالینی تکمیلی و اهداف انتخاب‌شده را وارد کنید؛ سامانه فقط متن ساختاریافته می‌سازد و تشخیص نمی‌دهد.</p></div></div>
+          <form id="cbt-builder-form">
+            <div class="field">
+              <label for="cbt-clinical-notes">اطلاعات بالینی تکمیلی</label>
+              <textarea id="cbt-clinical-notes" rows="5" maxlength="6000" required placeholder="مشاهده‌ها، زمینهٔ بالینی و اطلاعات تکمیلی که برای طراحی مداخله لازم است"></textarea>
+              <span class="field-hint">حداقل ۱۰ نویسه. متن تولیدشده پیش‌نویس قابل ویرایش است و ادعای تشخیصی ندارد.</span>
+            </div>
+            <fieldset class="field age-band-field cbt-goal-field">
+              <legend>اهداف کوتاه‌مدت</legend>
+              <div class="age-band-grid" id="cbt-short-goals"></div>
+            </fieldset>
+            <div class="field"><label for="cbt-custom-short">اهداف کوتاه‌مدت اختصاصی (اختیاری؛ هر خط یک هدف)</label><textarea id="cbt-custom-short" rows="2" maxlength="2000"></textarea></div>
+            <fieldset class="field age-band-field cbt-goal-field">
+              <legend>اهداف بلندمدت</legend>
+              <div class="age-band-grid" id="cbt-long-goals"></div>
+            </fieldset>
+            <div class="field"><label for="cbt-custom-long">اهداف بلندمدت اختصاصی (اختیاری؛ هر خط یک هدف)</label><textarea id="cbt-custom-long" rows="2" maxlength="2000"></textarea></div>
+            <div class="field"><label for="cbt-review-date">زمان بازبینی</label><input id="cbt-review-date" type="date" required></div>
+            <p class="status form-status" id="cbt-builder-status" role="status" aria-live="polite" hidden></p>
+            <div class="actions"><button class="button button--primary" type="submit">ساخت پیش‌نویس</button></div>
+          </form>
+        </section>
+
+        <section class="panel cbt-editor" id="cbt-editor" hidden>
+          <div class="panel-heading"><div><h2>ویرایش پیش‌نویس</h2><p>پس از تأیید، متن قفل می‌شود و نسخهٔ تأییدشده قابل چاپ است.</p></div><span class="role-pill" id="cbt-status-badge"></span></div>
+          <p class="field-hint" id="cbt-status-detail"></p>
+          <form id="cbt-editor-form">
+            <div class="field"><label for="cbt-edit-summary">خلاصهٔ ارزیابی و نتیجهٔ نسخه‌بندی‌شده</label><textarea id="cbt-edit-summary" rows="6" maxlength="4000" required></textarea></div>
+            <div class="field"><label for="cbt-edit-clinical">اطلاعات بالینی تکمیلی</label><textarea id="cbt-edit-clinical" rows="4" maxlength="6000" required></textarea></div>
+            <div class="form-grid">
+              <div class="field"><label for="cbt-edit-short">اهداف کوتاه‌مدت (هر خط یک هدف)</label><textarea id="cbt-edit-short" rows="5" maxlength="3000" required></textarea></div>
+              <div class="field"><label for="cbt-edit-long">اهداف بلندمدت (هر خط یک هدف)</label><textarea id="cbt-edit-long" rows="5" maxlength="3000" required></textarea></div>
+              <div class="field"><label for="cbt-edit-techniques">تکنیک‌ها (هر خط یک مورد)</label><textarea id="cbt-edit-techniques" rows="5" maxlength="5000" required></textarea></div>
+              <div class="field"><label for="cbt-edit-homework">تمرین خانه متناسب با سن (هر خط یک مورد)</label><textarea id="cbt-edit-homework" rows="5" maxlength="4000" required></textarea></div>
+              <div class="field"><label for="cbt-edit-parent">آموزش والدین (هر خط یک مورد)</label><textarea id="cbt-edit-parent" rows="5" maxlength="4000" required></textarea></div>
+              <div class="field"><label for="cbt-edit-progress">شاخص‌های پیشرفت (هر خط یک مورد)</label><textarea id="cbt-edit-progress" rows="5" maxlength="4000" required></textarea></div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="cbt-edit-review-date">زمان بازبینی</label><input id="cbt-edit-review-date" type="date" required></div>
+              <div class="field"><label for="cbt-edit-review-timing">توضیح زمان بازبینی</label><input id="cbt-edit-review-timing" type="text" maxlength="1000" required></div>
+            </div>
+            <div class="field"><label for="cbt-reject-reason">دلیل رد (اختیاری)</label><input id="cbt-reject-reason" type="text" maxlength="1000"></div>
+            <p class="status form-status" id="cbt-editor-status" role="status" aria-live="polite" hidden></p>
+            <div class="actions">
+              <button class="button button--primary" id="cbt-save" type="submit">ذخیرهٔ ویرایش</button>
+              <button class="button button--secondary" id="cbt-approve" type="button">تأیید نهایی</button>
+              <button class="button button--danger" id="cbt-reject" type="button">رد پیش‌نویس</button>
+            </div>
+          </form>
+        </section>
+
+        <div class="actions cbt-toolbar" id="cbt-toolbar" hidden>
+          <button class="button button--primary" id="cbt-print" type="button">چاپ نسخهٔ تأییدشده</button>
+        </div>
+
+        <article class="panel cbt-printable" id="cbt-printable" hidden aria-labelledby="cbt-print-title"></article>
+      </section>
+
+      <section class="view" id="view-bookings" hidden aria-labelledby="view-title">
+        <section class="panel">
+          <div class="panel-heading"><div><h2>درخواست‌های پیگیری</h2><p>فقط درخواست‌های دارای رضایت فعال نمایش داده می‌شوند؛ متن موضوع در این فهرست ذخیره نشده است.</p></div><button class="button button--secondary" id="bookings-refresh" type="button">تازه‌سازی</button></div>
+          <div class="table-wrap">
+            <table>
+              <caption>درخواست‌های رزرو با رضایت معتبر</caption>
+              <thead><tr><th scope="col">نام</th><th scope="col">برای</th><th scope="col">راه تماس</th><th scope="col">شناسهٔ تماس</th><th scope="col">وضعیت</th><th scope="col">ثبت‌شده</th><th scope="col">اقدام</th></tr></thead>
+              <tbody id="booking-results"><tr><td colspan="7" class="table-empty">در حال دریافت…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="view-instruments" hidden aria-labelledby="view-title">
+        <section class="panel">
+          <div class="panel-heading"><div><h2>ابزارها و نسخه‌های موجود</h2><p>نسخه‌های ثبت‌شده تغییرناپذیرند؛ برای تغییر پرسش یا نمره‌گذاری، نسخهٔ تازه بسازید.</p></div><button class="button button--secondary" id="instruments-refresh" type="button">تازه‌سازی</button></div>
+          <div class="instrument-list" id="instrument-list"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>ثبت نسخهٔ تازه</h2><p>نسخهٔ تازه ابتدا غیرفعال می‌ماند. فعال‌سازی فقط پس از تأیید حقوق، اعتبارسنجی، پرسش‌ها و روش نمره‌گذاری ممکن است.</p></div></div>
+          <form id="instrument-form">
+            <div class="form-grid">
+              <div class="field"><label for="instrument-code">کد ابزار</label><input id="instrument-code" name="assessmentCode" type="text" dir="ltr" pattern="[a-z0-9][a-z0-9_-]{1,63}" maxlength="64" required></div>
+              <div class="field"><label for="instrument-title">عنوان نمایشی</label><input id="instrument-title" name="title" type="text" maxlength="180" required></div>
+              <div class="field"><label for="instrument-version">نسخهٔ پرسش‌نامه</label><input id="instrument-version" name="instrumentVersion" type="text" dir="ltr" maxlength="64" required></div>
+              <div class="field"><label for="scoring-version">نسخهٔ نمره‌گذاری</label><input id="scoring-version" name="scoringVersion" type="text" dir="ltr" maxlength="64" required></div>
+              <div class="field"><label for="instrument-group">گروه</label><select id="instrument-group" name="group" required><option value="children">کودک یا نوجوان</option><option value="parents">والد یا سرپرست</option><option value="adults">بزرگسالان</option></select></div>
+              <fieldset class="field age-band-field"><legend>بازه‌های سنی مجاز</legend>
+                <div class="age-band-grid">
+                  <label><input type="checkbox" name="ageBands" value="under_7"> کمتر از ۷ سال</label><label><input type="checkbox" name="ageBands" value="7_11"> ۷ تا ۱۱ سال</label><label><input type="checkbox" name="ageBands" value="12_17"> ۱۲ تا ۱۷ سال</label><label><input type="checkbox" name="ageBands" value="18_24"> ۱۸ تا ۲۴ سال</label><label><input type="checkbox" name="ageBands" value="25_44"> ۲۵ تا ۴۴ سال</label><label><input type="checkbox" name="ageBands" value="45_64"> ۴۵ تا ۶۴ سال</label><label><input type="checkbox" name="ageBands" value="65_plus"> ۶۵ سال و بیشتر</label>
+                </div>
+              </fieldset>
+              <div class="field field--full"><label for="instrument-questions">پرسش‌ها (JSON)</label><textarea id="instrument-questions" name="questions" dir="ltr" rows="8" spellcheck="false" required placeholder='[{"id":"q1","prompt":"متن تأییدشدهٔ پرسش","options":[{"value":0,"label":"هرگز"},{"value":1,"label":"گاهی"}]}]'></textarea><span class="field-hint">هر پرسش باید id یکتا، متن و دست‌کم دو گزینهٔ عددی داشته باشد.</span></div>
+              <div class="field field--full"><label for="instrument-scoring">روش نمره‌گذاری (JSON)</label><textarea id="instrument-scoring" name="scoringConfig" dir="ltr" rows="4" spellcheck="false" required placeholder='{"kind":"sum","questionIds":["q1"],"minimum":0,"maximum":1,"reverseQuestionIds":[]}'></textarea><span class="field-hint">در این نسخه، جمع گزینه‌های عددی و معکوس‌سازی اختیاری پشتیبانی می‌شود.</span></div>
+              <div class="field"><label for="instrument-source">نشانی منبع</label><input id="instrument-source" name="sourceUrl" type="url" dir="ltr" maxlength="500"></div>
+              <div class="field"><label for="instrument-validation">مرجع اعتبارسنجی</label><input id="instrument-validation" name="validationReference" type="text" maxlength="500"></div>
+              <div class="field field--full"><label for="instrument-rights">مرجع حقوق استفادهٔ آنلاین</label><input id="instrument-rights" name="rightsReference" type="text" maxlength="500"></div>
+              <div class="field"><label class="check-label"><input id="instrument-rights-confirmed" name="rightsConfirmed" type="checkbox"> حقوق استفادهٔ آنلاین این نسخه تأیید شده است</label><span class="field-hint">تأیید حقوق به‌تنهایی ابزار را فعال نمی‌کند؛ همهٔ شروط فنی و بالینی نیز بررسی می‌شوند.</span></div>
+              <div class="field"><label for="instrument-disabled-reason">دلیل غیرفعال‌بودن (اختیاری)</label><input id="instrument-disabled-reason" name="disabledReason" type="text" maxlength="500"></div>
+            </div>
+            <p class="status form-status" id="instrument-form-status" role="status" aria-live="polite" hidden></p>
+            <button class="button button--primary" type="submit">ثبت نسخهٔ غیرفعال</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="view" id="view-retention" hidden aria-labelledby="view-title">
+        <section class="panel narrow-panel">
+          <h2>مهلت نگهداری</h2>
+          <p>مقادیر کوتاه‌مدت را بین ۱ تا ۳۰ روز و گزارش دسترسی را بین ۳۰ تا ۳۶۵ روز تعیین کنید. داده‌های منقضی‌شده در پاک‌سازی ساعتی حذف می‌شوند؛ کوتاه‌کردن مهلت، انقضای رکوردهای موجود را نیز جلو می‌اندازد.</p>
+          <form id="retention-form">
+            <div class="field"><label for="retention-assessments">ارزیابی‌ها (روز)</label><input id="retention-assessments" type="number" min="1" max="30" step="1" required></div>
+            <div class="field"><label for="retention-bookings">درخواست‌های رزرو (روز)</label><input id="retention-bookings" type="number" min="1" max="30" step="1" required></div>
+            <div class="field"><label for="retention-audit">گزارش دسترسی (روز)</label><input id="retention-audit" type="number" min="30" max="365" step="1" required></div>
+            <p class="status form-status" id="retention-status" role="status" aria-live="polite" hidden></p>
+            <button class="button button--primary" type="submit">ذخیرهٔ سیاست نگهداری</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="view" id="view-audit" hidden aria-labelledby="view-title">
+        <section class="panel">
+          <div class="panel-heading"><div><h2>گزارش دسترسی کارکنان</h2><p>رویدادها شامل پاسخ، یادداشت، نام یا راه تماس مراجع نیستند.</p></div><button class="button button--secondary" id="audit-refresh" type="button">تازه‌سازی</button></div>
+          <div class="table-wrap"><table><caption>۲۰۰ رویداد تازه</caption><thead><tr><th scope="col">زمان</th><th scope="col">نقش</th><th scope="col">عمل</th><th scope="col">نوع پرونده</th><th scope="col">شناسهٔ داخلی</th><th scope="col">نتیجه</th></tr></thead><tbody id="audit-results"><tr><td colspan="6" class="table-empty">در حال دریافت…</td></tr></tbody></table></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-staff" hidden aria-labelledby="view-title">
+        <section class="panel">
+          <h2>افزودن یا تغییر دسترسی</h2>
+          <p>فرد باید از پیش در سامانهٔ ورود سازمانی ثبت شده باشد؛ این فرم حساب جدید ایجاد نمی‌کند. دست‌کم یک مدیر فعال باید باقی بماند.</p>
+          <form id="staff-form" class="staff-form">
+            <div class="field"><label for="staff-email-input">ایمیل</label><input id="staff-email-input" type="email" dir="ltr" autocomplete="off" maxlength="254" required></div>
+            <div class="field"><label for="staff-role-input">نقش</label><select id="staff-role-input"><option value="intake">پذیرش — فقط درخواست‌های رزرو</option><option value="clinician">درمانگر — پرونده‌ها و یادداشت تخصصی</option><option value="administrator">مدیر — تنظیمات و نقش‌ها</option></select></div>
+            <label class="check-label staff-active"><input id="staff-active-input" type="checkbox" checked> دسترسی فعال</label>
+            <button class="button button--primary" type="submit">ذخیرهٔ نقش</button>
+          </form>
+        </section>
+        <section class="panel"><div class="panel-heading"><div><h2>فهرست کارکنان</h2><p>مدیران نمی‌توانند آخرین مدیر فعال را غیرفعال کنند.</p></div><button class="button button--secondary" id="staff-refresh" type="button">تازه‌سازی</button></div><div class="staff-list" id="staff-list"></div></section>
+      </section>
+    </main>
+  </div>
+
+  <script src="assessment-config.js" defer></script>
+  <script src="assessment-admin.js?v=8" defer></script>
+</body>
+</html>

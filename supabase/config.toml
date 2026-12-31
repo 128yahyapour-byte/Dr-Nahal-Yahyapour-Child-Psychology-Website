@@ -1,0 +1,7 @@
+project_id = "lbchvrgihkygqckmnkgp"
+
+[functions.assessment-flow]
+verify_jwt = false
+
+[functions.assessment-admin]
+verify_jwt = false
