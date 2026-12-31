@@ -329,7 +329,7 @@
         ).map((node) => ({
           title: node.querySelector("h3")?.textContent.trim() || "",
           body: node.querySelector("p")?.textContent.trim() || ""
-        })
+        }))
       : [];
     return {
       eyebrow: doc?.querySelector(".page-hero .eyebrow")?.textContent.trim() || "",
