@@ -998,6 +998,7 @@
       if (selectedGroup) renderTools();
       const activeCount = catalog.filter((tool) => tool.available && Number(tool.questionCount) > 0 && Array.isArray(tool.ageBands) && tool.ageBands.length > 0).length;
       if (activeCount === 0) setStatus("در حال حاضر هیچ ابزار مجاز و فعالی برای اجرای آنلاین وجود ندارد؛ اطلاعات پایه یا پاسخ‌ها به سامانه فرستاده نمی‌شوند.");
+      else setStatus("فهرست ابزارهای آنلاین بارگذاری شد؛ گروه و ابزار را انتخاب کنید.");
       if (pendingTool) pendingTool = "";
     } catch {
       catalog = knownUnavailable;
