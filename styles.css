@@ -86,6 +86,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 7rem; }
+:target { scroll-margin-block-start: 1rem; }
 body {
   margin: 0;
   overflow-x: clip;

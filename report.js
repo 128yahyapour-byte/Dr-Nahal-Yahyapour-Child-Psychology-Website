@@ -50,6 +50,14 @@
     return body;
   };
 
+  const fa = (value) => {
+    try {
+      return new Intl.NumberFormat("fa-IR").format(value);
+    } catch {
+      return String(value);
+    }
+  };
+
   const renderReport = (report) => {
     resultHost.replaceChildren();
     const heading = document.createElement("p");
@@ -67,7 +75,21 @@
     addLine("گروه و بازهٔ سنی", [report.groupLabel, report.ageBandLabel].filter(Boolean).join(" · "));
     addLine("زمان تکمیل", formatDate(report.completedAt));
     if (report.score && typeof report.score.total === "number" && typeof report.score.maximum === "number") {
-      addLine("نتیجهٔ خام", `${report.score.total} از ${report.score.maximum}`);
+      addLine("نتیجهٔ خام", `${fa(report.score.total)} از ${fa(report.score.maximum)}`);
+    }
+    const interpretation = report.score && report.score.interpretation;
+    if (interpretation && typeof interpretation.label === "string" && interpretation.label.trim()) {
+      const description = typeof interpretation.description === "string" && interpretation.description.trim()
+        ? ` — ${interpretation.description}` : "";
+      addLine("تفسیر غربالگری", `${interpretation.label}${description}`);
+    }
+    if (report.score && Array.isArray(report.score.subscales)) {
+      report.score.subscales.forEach((subscale) => {
+        if (!subscale || typeof subscale.label !== "string" || typeof subscale.total !== "number" || typeof subscale.maximum !== "number") return;
+        const band = subscale.interpretation && typeof subscale.interpretation.label === "string"
+          ? ` — ${subscale.interpretation.label}` : "";
+        addLine(subscale.label, `${fa(subscale.total)} از ${fa(subscale.maximum)}${band}`);
+      });
     }
     addLine("نسخهٔ نمره‌گذاری", report.scoringVersion);
     addLine("اعتبار این پیوند تا", formatDate(report.expiresAt));

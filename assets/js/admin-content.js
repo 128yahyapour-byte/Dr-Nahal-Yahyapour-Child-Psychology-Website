@@ -203,8 +203,10 @@
         }));
       }
       if (!silent) setGlobalStatus("ok", "پیش‌نویس در همین مرورگر ذخیره شد؛ تا انتشار روی سایت اعمال نمی‌شود.");
+      return true;
     } catch {
       if (!silent) setGlobalStatus("err", "ذخیرهٔ پیش‌نویس در این مرورگر ممکن نشد.");
+      return false;
     }
   };
 
@@ -368,21 +370,20 @@
     });
     if (!probe.ok) throw new Error("توکن پذیرفته نشد. یک Fine-grained PAT با دسترسی Contents: Read and write بسازید.");
     try {
-      localStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.setItem(TOKEN_KEY, token);
       localStorage.setItem(REPO_KEY, repo);
     } catch { /* private mode */ }
     await openPanel();
   }
 
   async function loadAll() {
-    const [contentFile, articlesFile, credFile] = await Promise.all([
+    const [contentFile, articlesFile] = await Promise.all([
       getRepoFile("data/content.json"),
-      getRepoFile("data/articles.json"),
-      getRepoFile("data/credentials-admin.json")
+      getRepoFile("data/articles.json")
     ]);
     let baseContent = normalizeContent(contentFile.text ? JSON.parse(contentFile.text) : {});
     const baseArticles = normalizeArticles(articlesFile.text ? JSON.parse(articlesFile.text) : {});
-    const baseCredentials = normalizeCredentials(credFile.text ? JSON.parse(credFile.text) : {}, baseContent);
+    const baseCredentials = normalizeCredentials({}, baseContent);
     const draft = readDraft();
     if (draft) {
       state.content = normalizeContent(draft.content || baseContent);
@@ -391,7 +392,7 @@
       state.articles = baseArticles;
       state.contentEdited = draft.contentEdited !== false;
       state.credentialsEdited = Boolean(draft.credentialsEdited);
-      setGlobalStatus("info", "پیش‌نویس ذخیره‌شده در این مرورگر بازیابی شد؛ برای اعمال روی سایت انتشار کنید.", 6000);
+      setGlobalStatus("info", "پیش‌نویس ذخیره‌شده در این مرورگر بازیابی شد؛ برای اعمال محتوای عمومی، انتشار را جداگانه انجام دهید.", 6000);
     } else {
       state.content = baseContent;
       state.articles = baseArticles;
@@ -771,7 +772,7 @@
   <meta property="og:image:alt" content="${alt}">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="${prefix}assets/fonts/vazirmatn-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="${prefix}styles.css?v=17">
+  <link rel="stylesheet" href="${prefix}styles.css?v=18">
 </head>
 <body>
   <a class="skip-link" href="#main">رفتن به محتوای اصلی</a>
@@ -1044,13 +1045,15 @@
 
   const publishCredentials = async () => {
     if (state.busy) return;
+    const publicFilesPending = state.credentials.some((cred) => cred.public !== false && state.pendingCertFiles.has(cred.id));
+    if (publicFilesPending && !window.confirm("این فایل در مخزن عمومی GitHub بارگذاری می‌شود و برای همگان قابل دسترسی خواهد بود. فقط مدرکی را ادامه دهید که انتشار عمومی آن مجاز و تأیید شده است.")) return;
     state.busy = true;
     const button = $('[data-publish="credentials"]');
     if (button) button.disabled = true;
     try {
       for (const cred of state.credentials) {
         const pending = state.pendingCertFiles.get(cred.id);
-        if (!pending) continue;
+        if (!pending || cred.public === false) continue;
         const extMatch = /\.([a-zA-Z0-9]+)$/.exec(pending.name || "");
         const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : ".jpg";
         const safeBase = String(pending.name || "certificate").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "certificate";
@@ -1071,12 +1074,17 @@
           public: true
         }));
       await publishContentFile("به‌روزرسانی مدارک عمومی صفحهٔ درباره من");
-      await putRepoFile("data/credentials-admin.json", JSON.stringify({ credentials: state.credentials }, null, 2) + "\n", "به‌روزرسانی وضعیت داخلی مدارک");
-      state.credentialsEdited = false;
-      clearDraft();
+      state.contentEdited = false;
+      const privateDraftSaved = state.credentialsEdited ? persistDraft(true) : clearDraft();
       clearDirty();
       renderCredentialList();
-      setGlobalStatus("ok", "مدارک بارگذاری و منتشر شدند؛ وضعیت تأیید فقط در همین پنل می‌ماند.", 6000);
+      if (privateDraftSaved) {
+        setGlobalStatus("ok", state.credentialsEdited
+          ? "مدارک عمومی منتشر شدند؛ وضعیت تأیید و یادداشت فقط در پیش‌نویس همین مرورگر ذخیره‌اند و به مخزن ارسال نشدند."
+          : "مدارک عمومی منتشر شدند.", 7000);
+      } else {
+        setGlobalStatus("err", "مدارک عمومی منتشر شدند، اما پیش‌نویس وضعیت داخلی در این مرورگر ذخیره نشد؛ این اطلاعات را فقط پس از فراهم‌شدن فضای خصوصی ثبت کنید.", 8000);
+      }
     } catch (err) {
       setGlobalStatus("err", err instanceof Error ? err.message : "انتشار مدارک ناموفق بود.", 8000);
     } finally {
@@ -1129,7 +1137,7 @@
       }
     });
     $("#logout-btn").addEventListener("click", () => {
-      try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
       location.reload();
     });
     $("#side-nav").addEventListener("click", (event) => {
@@ -1419,7 +1427,8 @@
   const boot = () => {
     bindEvents();
     try {
-      state.token = localStorage.getItem(TOKEN_KEY) || null;
+      state.token = sessionStorage.getItem(TOKEN_KEY) || null;
+      localStorage.removeItem(TOKEN_KEY);
       state.repo = localStorage.getItem(REPO_KEY) || DEFAULT_REPO;
     } catch {
       state.repo = DEFAULT_REPO;

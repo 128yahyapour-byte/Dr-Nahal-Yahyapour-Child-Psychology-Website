@@ -64,16 +64,77 @@
     { value: "45_64", label: "۴۵ تا ۶۴ سال" },
     { value: "65_plus", label: "۶۵ سال و بیشتر" },
   ];
-  const knownUnavailable = [{
-    id: "phq9-fa",
-    group: "adults",
-    title: "PHQ-9، نسخهٔ فارسی",
-    available: false,
-    ageBands: ["18_24", "25_44", "45_64", "65_plus"],
-    questionCount: 0,
-    reason: "برای نسخهٔ فارسی شواهد اعتبارسنجی در بزرگسالان سرپایی وجود دارد، اما متن دقیق همان نسخه و شرایط بازنشر آنلاین احراز نشده است؛ ابزار غیرفعال می‌ماند.",
-    source: "https://pubmed.ncbi.nlm.nih.gov/29995159/", 
-  }];
+  const knownUnavailable = [];
+  const query = new URLSearchParams(window.location.search);
+  const requestedGroup = (query.get("group") || "").trim();
+  const requestedTool = (query.get("tool") || "").trim();
+  const numberFormat = new Intl.NumberFormat("fa-IR");
+  const fa = (value) => numberFormat.format(value);
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => `q${from + index}`);
+  // Client-side reading of the raw total and subscale sums, only for the exact scoring versions seeded on the backend.
+  const scoreGuides = {
+    "phq9-fa|phq9-total-v1": { min: 0, max: 3, total: [[0, 4, "حداقل یا هیچ"], [5, 9, "خفیف"], [10, 14, "متوسط"], [15, 19, "نسبتاً شدید"], [20, 27, "شدید"]] },
+    "gad7-fa|gad7-total-v1": { min: 0, max: 3, total: [[0, 4, "حداقل"], [5, 9, "خفیف"], [10, 14, "متوسط"], [15, 21, "شدید"]] },
+    "who5-fa|who5-total-v1": { min: 0, max: 5, total: [[0, 12, "بهزیستی نامطلوب"], [13, 25, "بهزیستی مطلوب"]], extra: "امتیاز ۰ تا ۱۰۰ برابر است با امتیاز خام ضربدر ۴." },
+    "phq15-fa|phq15-total-v1": { min: 0, max: 2, total: [[0, 4, "زیر آستانهٔ خفیف"], [5, 9, "خفیف"], [10, 14, "متوسط"], [15, 30, "شدید"]] },
+    "pss10-fa|pss10-total-v1": { min: 0, max: 4, reverse: ["q4", "q5", "q7", "q8"], total: [[0, 13, "استرس ادراک‌شدهٔ پایین"], [14, 26, "استرس ادراک‌شدهٔ متوسط"], [27, 40, "استرس ادراک‌شدهٔ بالا"]] },
+    "bdi2-fa|bdi2-total-v1": { min: 0, max: 3, total: [[0, 13, "حداقل"], [14, 19, "خفیف"], [20, 28, "متوسط"], [29, 63, "شدید"]] },
+    "bai-fa|bai-total-v1": { min: 0, max: 3, total: [[0, 7, "حداقل"], [8, 15, "خفیف"], [16, 25, "متوسط"], [26, 63, "شدید"]] },
+    "fss-fa|fss-total-v1": { min: 1, max: 7, total: [[9, 35, "زیر آستانه"], [36, 63, "خستگی شدید"]] },
+    "sapas-fa|sapas-total-v1": { min: 0, max: 1, reverse: ["q3"], total: [[0, 2, "زیر آستانه"], [3, 8, "بالای آستانه"]] },
+    "crafft-21-fa|crafft-total-v1": { min: 0, max: 1, total: [[0, 1, "کمتر از دو امتیاز"], [2, 6, "دو امتیاز یا بیشتر"]] },
+    "sdq-parent-fa|sdq-parent-total-v1": { min: 0, max: 2, reverse: ["q7", "q11", "q14", "q21", "q25"], scales: [
+      { label: "نشانه‌های هیجانی", ids: ["q3", "q8", "q13", "q16", "q24"], bands: [[0, 3, "نزدیک به میانگین"], [4, 4, "مرزی"], [5, 10, "بالا"]] },
+      { label: "مشکلات رفتاری", ids: ["q5", "q7", "q12", "q18", "q22"], reverse: ["q7"], bands: [[0, 2, "نزدیک به میانگین"], [3, 3, "مرزی"], [4, 10, "بالا"]] },
+      { label: "بیش‌فعالی و بی‌توجهی", ids: ["q2", "q10", "q15", "q21", "q25"], reverse: ["q21", "q25"], bands: [[0, 5, "نزدیک به میانگین"], [6, 6, "مرزی"], [7, 10, "بالا"]] },
+      { label: "مشکلات رابطه با همسالان", ids: ["q6", "q11", "q14", "q19", "q23"], reverse: ["q11", "q14"], bands: [[0, 2, "نزدیک به میانگین"], [3, 3, "مرزی"], [4, 10, "بالا"]] },
+      { label: "رفتار اجتماعی مثبت", ids: ["q1", "q4", "q9", "q17", "q20"], bands: [[0, 4, "پایین"], [5, 5, "مرزی"], [6, 10, "نزدیک به میانگین"]] }
+    ] },
+    "scared-child-fa|scared-child-total-v1": { min: 0, max: 2, total: [[0, 24, "زیر آستانه"], [25, 30, "۲۵ یا بیشتر"], [31, 82, "بالای ۳۰"]], scales: [
+      { label: "هراس و علائم جسمانی", ids: ["q1", "q6", "q9", "q12", "q15", "q18", "q19", "q22", "q24", "q27", "q30", "q34", "q38"], bands: [[0, 6, "زیر آستانه"], [7, 26, "بالای آستانه"]] },
+      { label: "اضطراب فراگیر", ids: ["q5", "q7", "q14", "q21", "q23", "q28", "q33", "q35", "q37"], bands: [[0, 8, "زیر آستانه"], [9, 18, "بالای آستانه"]] },
+      { label: "اضطراب جدایی", ids: ["q4", "q8", "q13", "q16", "q20", "q25", "q29", "q31"], bands: [[0, 4, "زیر آستانه"], [5, 16, "بالای آستانه"]] },
+      { label: "اضطراب اجتماعی", ids: ["q3", "q10", "q26", "q32", "q39", "q40", "q41"], bands: [[0, 7, "زیر آستانه"], [8, 14, "بالای آستانه"]] },
+      { label: "اجتناب از مدرسه", ids: ["q2", "q11", "q17", "q36"], bands: [[0, 2, "زیر آستانه"], [3, 8, "بالای آستانه"]] }
+    ] },
+    "psc17-parent-fa|psc17-total-v1": { min: 0, max: 2, total: [[0, 14, "زیر آستانه"], [15, 34, "بالای آستانه"]], scales: [
+      { label: "درون‌سازی‌شده", ids: ["q2", "q6", "q9", "q11", "q15"], bands: [[0, 4, "زیر آستانه"], [5, 10, "بالای آستانه"]] },
+      { label: "توجه", ids: ["q1", "q3", "q7", "q13", "q17"], bands: [[0, 6, "زیر آستانه"], [7, 10, "بالای آستانه"]] },
+      { label: "برون‌سازی‌شده", ids: ["q4", "q5", "q8", "q10", "q12", "q14", "q16"], bands: [[0, 6, "زیر آستانه"], [7, 14, "بالای آستانه"]] }
+    ] },
+    "dass21-fa|dass21-total-v1": { min: 0, max: 3, scales: [
+      { label: "افسردگی", ids: ["q3", "q5", "q10", "q13", "q16", "q17", "q21"], bands: [[0, 4, "طبیعی"], [5, 6, "خفیف"], [7, 10, "متوسط"], [11, 13, "شدید"], [14, 21, "بسیار شدید"]] },
+      { label: "اضطراب", ids: ["q2", "q4", "q7", "q9", "q15", "q19", "q20"], bands: [[0, 3, "طبیعی"], [4, 4, "خفیف"], [5, 7, "متوسط"], [8, 9, "شدید"], [10, 21, "بسیار شدید"]] },
+      { label: "استرس", ids: ["q1", "q6", "q8", "q11", "q12", "q14", "q18"], bands: [[0, 7, "طبیعی"], [8, 9, "خفیف"], [10, 12, "متوسط"], [13, 16, "شدید"], [17, 21, "بسیار شدید"]] }
+    ], extra: "نمرهٔ هر زیرمقیاس نمرهٔ خام است؛ برای مقایسه با مرزهای نسخهٔ ۴۲ گویه‌ای در ۲ ضرب می‌شود." },
+    "asrs-18-fa|asrs18-total-v1": { min: 0, max: 4, scales: [
+      { label: "بی‌توجهی", ids: range(1, 9) },
+      { label: "بیش‌فعالی و تکانش‌گری", ids: range(10, 18) }
+    ] },
+    "ysq-short-fa|ysq36-total-v1": { min: 0, max: 5, limit: 3, scales: [
+      { label: "محرومیت هیجانی", ids: ["q1", "q2"] },
+      { label: "رهاشدگی", ids: ["q3"] },
+      { label: "بی‌اعتمادی و بدرفتاری", ids: ["q4", "q5"] },
+      { label: "انزوای اجتماعی", ids: ["q6", "q7"] },
+      { label: "وابستگی", ids: ["q8", "q9"] },
+      { label: "آسیب‌پذیری", ids: ["q10", "q11"] },
+      { label: "گرفتارشدن با والدین", ids: ["q12"] },
+      { label: "شکست", ids: ["q13", "q29"] },
+      { label: "نقص و شرم", ids: ["q24", "q30"] },
+      { label: "استحقاق", ids: ["q15", "q16"] },
+      { label: "خودکنترلی ناکافی", ids: ["q17", "q25"] },
+      { label: "اطاعت و تسلیم", ids: ["q18", "q26"] },
+      { label: "ایثار و فداکاری", ids: ["q19", "q35", "q36"] },
+      { label: "سرکوب هیجانی", ids: ["q20", "q33"] },
+      { label: "معیارهای سخت‌گیرانه", ids: ["q14", "q21", "q31"] },
+      { label: "تأییدطلبی", ids: ["q22", "q32", "q34"] },
+      { label: "بدبینی و منفی‌نگری", ids: ["q23"] },
+      { label: "سخت‌گیری و تنبیه‌گری", ids: ["q27", "q28"] }
+    ], extra: "سه طرحوارهٔ برتر بر پایهٔ نسبت نمره به بیشترین نمرهٔ همان طرحواره نمایش داده می‌شود." }
+  };
+  scoreGuides["sdq-self-fa|sdq-self-total-v1"] = scoreGuides["sdq-parent-fa|sdq-parent-total-v1"];
+  scoreGuides["scared-parent-fa|scared-parent-total-v1"] = scoreGuides["scared-child-fa|scared-child-total-v1"];
+  let pendingTool = requestedTool;
   let catalog = knownUnavailable;
   let selectedGroup = "";
   let selectedInstrument = null;
@@ -174,6 +235,16 @@
     selectionError.hidden = true;
   };
 
+  const selectInstrument = (tool, card, button) => {
+    selectedInstrument = tool;
+    toolList.querySelectorAll(".assessment-tool-card").forEach((item) => item.classList.remove("is-selected"));
+    toolList.querySelectorAll('button[aria-pressed="true"]').forEach((item) => item.setAttribute("aria-pressed", "false"));
+    card.classList.add("is-selected");
+    button.setAttribute("aria-pressed", "true");
+    continueButton.disabled = false;
+    selectionError.hidden = true;
+  };
+
   const renderTools = () => {
     resetToolSelection();
     toolList.replaceChildren();
@@ -204,6 +275,7 @@
     groupTools.forEach((tool) => {
       const card = document.createElement("article");
       card.className = `assessment-tool-card${tool.available ? " is-available" : " is-unavailable"}`;
+      card.dataset.toolId = tool.id || "";
       const title = document.createElement("h4");
       title.textContent = tool.title;
       card.append(title);
@@ -213,6 +285,30 @@
         ? `${Number(tool.questionCount) || 0} پرسش؛ مناسب برای بازه‌های سنی تعریف‌شده در سامانه.`
         : tool.reason || "نسخهٔ دقیق، تناسب سنی و شرایط استفاده برای اجرای آنلاین تأیید نشده است.";
       card.append(explanation);
+
+      const detailParts = [];
+      if (tool.ageDescription) detailParts.push(`سن: ${tool.ageDescription}`);
+      if (tool.respondentDescription) detailParts.push(`پاسخ‌دهنده: ${tool.respondentDescription}`);
+      if (tool.estimatedDuration) detailParts.push(`زمان: ${tool.estimatedDuration}`);
+      if (tool.administrationMethod) detailParts.push(`روش اجرا: ${tool.administrationMethod}`);
+      if (detailParts.length > 0) {
+        const detail = document.createElement("p");
+        detail.className = "field-hint assessment-tool-detail";
+        detail.textContent = detailParts.join(" · ");
+        card.append(detail);
+      }
+      if (tool.publicLimitations) {
+        const limitation = document.createElement("p");
+        limitation.className = "field-hint assessment-tool-detail";
+        limitation.textContent = `محدودیت: ${tool.publicLimitations}`;
+        card.append(limitation);
+      }
+      if (tool.publicAttribution) {
+        const attribution = document.createElement("p");
+        attribution.className = "field-hint assessment-tool-detail";
+        attribution.textContent = `انتساب: ${tool.publicAttribution}`;
+        card.append(attribution);
+      }
 
       if (tool.source) {
         const source = document.createElement("a");
@@ -232,13 +328,7 @@
         choose.textContent = "انتخاب این ابزار";
         choose.setAttribute("aria-pressed", "false");
         choose.addEventListener("click", () => {
-          selectedInstrument = tool;
-          toolList.querySelectorAll(".assessment-tool-card").forEach((item) => item.classList.remove("is-selected"));
-          toolList.querySelectorAll('button[aria-pressed="true"]').forEach((item) => item.setAttribute("aria-pressed", "false"));
-          card.classList.add("is-selected");
-          choose.setAttribute("aria-pressed", "true");
-          continueButton.disabled = false;
-          selectionError.hidden = true;
+          selectInstrument(tool, card, choose);
         });
         card.append(choose);
       } else {
@@ -253,6 +343,18 @@
       }
       toolList.append(card);
     });
+
+    if (pendingTool) {
+      const card = Array.from(toolList.querySelectorAll(".assessment-tool-card"))
+        .find((item) => item.dataset.toolId === pendingTool);
+      const choose = card?.querySelector("button");
+      const tool = groupTools.find((item) => item.id === pendingTool);
+      if (tool && card && choose) {
+        selectInstrument(tool, card, choose);
+        pendingTool = "";
+        card.scrollIntoView({ block: "nearest" });
+      }
+    }
   };
 
   groups.forEach((choice) => choice.addEventListener("change", () => {
@@ -358,6 +460,12 @@
     }
     activeSession = { session, instrument, token };
     document.getElementById("assessment-active-instrument").textContent = instrument.title || selectedInstrument?.title || "ابزار ارزیابی";
+    const guidance = document.getElementById("assessment-active-guidance");
+    const guidanceText = instrument.administrationMethod || selectedInstrument?.administrationMethod;
+    if (guidance) {
+      guidance.textContent = guidanceText ? `راهنمای اجرا: ${guidanceText}` : "";
+      guidance.hidden = !guidanceText;
+    }
     showToken(token);
     showStage("session");
     renderQuestion();
@@ -518,6 +626,8 @@
       });
       activeSession.session.currentStep = data.currentStep;
       activeSession.session.revision = data.revision;
+      activeSession.answers = activeSession.answers || {};
+      activeSession.answers[question.id] = question.options[answerIndex].value;
       renderQuestion();
       setStatus(data.currentStep >= questions.length
         ? "پاسخ آخر ثبت شد. برای محاسبهٔ امتیاز، دکمهٔ نمایش نتیجه را بزنید."
@@ -551,15 +661,122 @@
     }
   });
 
+  const bandLabel = (bands, value) => {
+    const band = (bands || []).find((item) => value >= item[0] && value <= item[1]);
+    return band ? band[2] : "";
+  };
+
+  const readScore = (result) => {
+    const score = result.score || {};
+    if (typeof score.total !== "number" || !activeSession) return [];
+    const instrument = activeSession.instrument || {};
+    const guide = scoreGuides[`${instrument.id}|${result.scoringVersion || instrument.scoringVersion || ""}`];
+    if (!guide) return [];
+    const answers = activeSession.answers || {};
+    const questionIds = (instrument.questions || []).map((question) => question.id);
+    if (questionIds.length === 0 || questionIds.some((id) => !Number.isInteger(answers[id]))) return [];
+    const reverse = new Set(guide.reverse || []);
+    const adjusted = (id, extraReverse) => {
+      const value = answers[id];
+      return reverse.has(id) || extraReverse.has(id) ? guide.min + guide.max - value : value;
+    };
+    const computedTotal = questionIds.reduce((sum, id) => sum + adjusted(id, new Set()), 0);
+    if (computedTotal !== score.total) return [];
+    const lines = [];
+    if (guide.total) {
+      const label = bandLabel(guide.total, score.total);
+      if (label) lines.push(`تفسیر امتیاز خام: ${label}`);
+    }
+    let scales = (guide.scales || []).map((scale) => {
+      const scaleReverse = new Set(scale.reverse || []);
+      const total = scale.ids.reduce((sum, id) => sum + adjusted(id, scaleReverse), 0);
+      const maximum = scale.ids.length * guide.max;
+      const label = bandLabel(scale.bands, total);
+      return { label: scale.label, total, maximum, band: label, ratio: maximum ? total / maximum : 0 };
+    });
+    if (guide.limit) scales = scales.sort((a, b) => b.ratio - a.ratio).slice(0, guide.limit);
+    scales.forEach((scale) => {
+      lines.push(`${scale.label}: ${fa(scale.total)} از ${fa(scale.maximum)}${scale.band ? ` — ${scale.band}` : ""}`);
+    });
+    if (guide.extra) lines.push(guide.extra);
+    return lines;
+  };
+
+  const serverScoreLines = (result) => {
+    const score = result.score || {};
+    const lines = [];
+    if (score.interpretation && typeof score.interpretation.label === "string" && score.interpretation.label.trim()) {
+      const description = typeof score.interpretation.description === "string" && score.interpretation.description.trim()
+        ? ` — ${score.interpretation.description}` : "";
+      lines.push(`تفسیر امتیاز خام: ${score.interpretation.label}${description}`);
+    }
+    if (Array.isArray(score.subscales)) {
+      score.subscales.forEach((subscale) => {
+        if (!subscale || typeof subscale.label !== "string" || typeof subscale.total !== "number" || typeof subscale.maximum !== "number") return;
+        const band = subscale.interpretation && typeof subscale.interpretation.label === "string"
+          ? ` — ${subscale.interpretation.label}` : "";
+        lines.push(`${subscale.label}: ${fa(subscale.total)} از ${fa(subscale.maximum)}${band}`);
+      });
+    }
+    return lines;
+  };
+
+  const answerInsights = () => {
+    if (!activeSession?.answers) return [];
+    const code = activeSession.instrument?.id;
+    const answers = activeSession.answers;
+    const answered = (id) => Number(answers[id]);
+    const countAtLeast = (ids, threshold) => ids.filter((id) => answered(id) >= threshold).length;
+    if (code === "phq9-fa") {
+      const lines = [`در ${fa(countAtLeast(range(1, 9), 2))} گویه از ۹، نشانه در بیشتر از نیمهٔ روزهای دو هفتهٔ گذشته گزارش شده است.`];
+      if (answered("q9") > 0) lines.push("به گویهٔ افکار خودآسیبی نمرهٔ بالاتر از صفر داده شده است؛ این گویه به‌تنهایی ارزیابی خطر نیست و در صورت نگرانی باید با متخصص مطرح شود.");
+      return lines;
+    }
+    if (code === "gad7-fa") {
+      return [`در ${fa(countAtLeast(range(1, 7), 2))} گویه از ۷، نشانه در بیشتر روزها گزارش شده است.`];
+    }
+    if (code === "bdi2-fa") {
+      return answered("q9") > 0
+        ? ["در گویهٔ ۹ (افکار خودکشی یا آسیب به خود) گزینه‌ای بالاتر از صفر انتخاب شده است؛ این گویه به‌تنهایی ارزیابی خطر نیست."]
+        : [];
+    }
+    if (code === "asrs-6-fa") {
+      const first = countAtLeast(["q1", "q2", "q3"], 2);
+      const second = countAtLeast(["q4", "q5", "q6"], 3);
+      return [`موارد مثبت طبق قاعدهٔ ASRS: ${fa(first + second)} از ۶ (سه گویهٔ نخست با نمرهٔ ۲ یا بیشتر: ${fa(first)}؛ سه گویهٔ بعدی با نمرهٔ ۳ یا بیشتر: ${fa(second)}).`];
+    }
+    if (code === "asrs-18-fa") {
+      return [`نشانه‌های شاخص (نمرهٔ ۳ یا ۴): ${fa(countAtLeast(range(1, 9), 3))} از ۹ در بی‌توجهی و ${fa(countAtLeast(range(10, 18), 3))} از ۹ در بیش‌فعالی/تکانش‌گری.`];
+    }
+    if (code === "who5-fa") {
+      const raw = range(1, 5).reduce((sum, id) => sum + (Number.isFinite(answered(id)) ? answered(id) : 0), 0);
+      return [`امتیاز خام ${fa(raw)} از ۲۵ معادل ${fa(raw * 4)} از ۱۰۰ است.`];
+    }
+    if (code === "crafft-21-fa") {
+      return [`پاسخ «بله» به ${fa(range(1, 6).filter((id) => answered(id) === 1).length)} پرسش از ۶.`];
+    }
+    return [];
+  };
+
   const showResult = (result) => {
     resultOutput.replaceChildren();
     const score = result.score || {};
     if (typeof score.total === "number" && typeof score.maximum === "number") {
       const scoreLine = document.createElement("p");
       scoreLine.className = "assessment-result-score";
-      scoreLine.textContent = `امتیاز خام: ${score.total} از ${score.maximum}`;
+      scoreLine.textContent = `امتیاز خام: ${fa(score.total)} از ${fa(score.maximum)}`;
       resultOutput.append(scoreLine);
     }
+    const serverLines = serverScoreLines(result);
+    const lines = serverLines.length > 0 ? serverLines : readScore(result);
+    const guide = scoreGuides[`${activeSession?.instrument?.id}|${result.scoringVersion || ""}`];
+    if (guide?.extra) lines.push(guide.extra);
+    [...lines, ...answerInsights()].forEach((line) => {
+      const item = document.createElement("p");
+      item.className = "assessment-result-interpretation";
+      item.textContent = line;
+      resultOutput.append(item);
+    });
     const notice = document.createElement("p");
     notice.textContent = "این نمره فقط غربالگری است، تشخیص نیست و باید با متخصص واجد صلاحیت بررسی شود.";
     resultOutput.append(notice);
@@ -762,9 +979,26 @@
     try {
       const data = await callBackend({ action: "catalog" });
       catalog = Array.isArray(data.instruments) ? data.instruments : knownUnavailable;
+      if (pendingTool) {
+        const linked = catalog.find((tool) => tool.id === pendingTool && tool.available);
+        if (linked && ["children", "parents", "adults"].includes(linked.group)) {
+          const radio = groups.find((item) => item.value === linked.group);
+          if (radio) {
+            radio.checked = true;
+            selectedGroup = linked.group;
+          }
+        }
+      } else if (requestedGroup) {
+        const radio = groups.find((item) => item.value === requestedGroup);
+        if (radio) {
+          radio.checked = true;
+          selectedGroup = requestedGroup;
+        }
+      }
       if (selectedGroup) renderTools();
       const activeCount = catalog.filter((tool) => tool.available && Number(tool.questionCount) > 0 && Array.isArray(tool.ageBands) && tool.ageBands.length > 0).length;
       if (activeCount === 0) setStatus("در حال حاضر هیچ ابزار مجاز و فعالی برای اجرای آنلاین وجود ندارد؛ اطلاعات پایه یا پاسخ‌ها به سامانه فرستاده نمی‌شوند.");
+      if (pendingTool) pendingTool = "";
     } catch {
       catalog = knownUnavailable;
       if (selectedGroup) renderTools();

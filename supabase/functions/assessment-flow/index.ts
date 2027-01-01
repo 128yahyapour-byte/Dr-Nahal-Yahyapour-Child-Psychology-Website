@@ -3,6 +3,16 @@ type AgeBand = "under_7" | "7_11" | "12_17" | "18_24" | "25_44" | "45_64" | "65_
 type RespondentRole = "self" | "parent_guardian";
 type OptionValue = string | number | boolean;
 type Question = { id: string; prompt: string; options: { value: OptionValue; label: string }[] };
+type ScoreBand = { minimum: number; maximum: number; label: string; description: string };
+type ScoreInterpretation = { label: string; description: string };
+type SubscaleResult = {
+  id: string;
+  label: string;
+  total: number;
+  minimum: number;
+  maximum: number;
+  interpretation?: ScoreInterpretation;
+};
 type Instrument = {
   id: string;
   title: string;
@@ -15,6 +25,12 @@ type Instrument = {
   scoringConfig: Record<string, unknown>;
   reason?: string;
   source?: string;
+  ageDescription?: string;
+  respondentDescription?: string;
+  administrationMethod?: string;
+  estimatedDuration?: string;
+  publicLimitations?: string;
+  publicAttribution?: string;
 };
 type SessionRow = {
   id: string;
@@ -57,7 +73,12 @@ type ReportPayload = {
   groupLabel: string;
   ageBand: AgeBand;
   ageBandLabel: string;
-  score: { total: number | null; maximum: number | null };
+  score: {
+    total: number | null;
+    maximum: number | null;
+    interpretation?: ScoreInterpretation;
+    subscales?: SubscaleResult[];
+  };
   scoringVersion: string;
   completedAt: string;
   expiresAt: string;
@@ -92,12 +113,15 @@ const AGE_BAND_LABELS: Record<AgeBand, string> = {
   "65_plus": "۶۵ سال و بیشتر",
 };
 const BODY_LIMIT = 32 * 1024;
-const ALLOWED_ORIGINS = new Set(
-  (Deno.env.get("ASSESSMENT_ALLOWED_ORIGINS") || "https://drnahaly.ir,https://www.drnahaly.ir")
+const ALLOWED_ORIGINS = new Set([
+  "https://drnahaly.ir",
+  "https://www.drnahaly.ir",
+  "https://dr-nahal-yahyapour-child-psychology-lu67--preview.freemilk.app",
+  ...(Deno.env.get("ASSESSMENT_ALLOWED_ORIGINS") || "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
-);
+]);
 
 // Published instruments are read from the private, versioned catalog; inactive tools remain unavailable to participants.
 // Never place raw responses, resume tokens, or secrets in logs or source files.
@@ -190,7 +214,7 @@ async function getInstrument(
 ): Promise<Instrument | undefined> {
   if (typeof codeValue !== "string" || !/^[a-z0-9][a-z0-9_-]{1,63}$/.test(codeValue)) return undefined;
   const params = new URLSearchParams({
-    select: "assessment_code,title,audience_group,age_bands,questions,scoring_config,instrument_version,scoring_version,source_url,disabled_reason,is_active",
+    select: "assessment_code,title,audience_group,age_bands,questions,scoring_config,instrument_version,scoring_version,source_url,disabled_reason,is_active,age_description,respondent_description,administration_method,estimated_duration,public_limitations,public_attribution",
     assessment_code: `eq.${codeValue}`,
     limit: "1",
   });
@@ -200,6 +224,7 @@ async function getInstrument(
   const records = await database(`assessment_instruments?${params}`) as Array<Record<string, unknown>>;
   const row = records[0];
   if (!row) return undefined;
+  const textValue = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
   const instrument: Instrument = {
     id: String(row.assessment_code),
     title: String(row.title),
@@ -212,6 +237,12 @@ async function getInstrument(
     scoringConfig: row.scoring_config && typeof row.scoring_config === "object" && !Array.isArray(row.scoring_config) ? row.scoring_config as Record<string, unknown> : {},
     reason: typeof row.disabled_reason === "string" ? row.disabled_reason : undefined,
     source: typeof row.source_url === "string" ? row.source_url : undefined,
+    ageDescription: textValue(row.age_description),
+    respondentDescription: textValue(row.respondent_description),
+    administrationMethod: textValue(row.administration_method),
+    estimatedDuration: textValue(row.estimated_duration),
+    publicLimitations: textValue(row.public_limitations),
+    publicAttribution: textValue(row.public_attribution),
   };
   return isScoringReady(instrument) ? instrument : undefined;
 }
@@ -287,10 +318,39 @@ function formatReportDate(value: string): string {
   }
 }
 
+function readScoreInterpretation(value: unknown): ScoreInterpretation | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const record = value as Record<string, unknown>;
+  if (typeof record.label !== "string" || !record.label.trim() || typeof record.description !== "string") return undefined;
+  return { label: record.label, description: record.description };
+}
+
+function readScoreSubscales(value: unknown): SubscaleResult[] {
+  if (!Array.isArray(value)) return [];
+  const result: SubscaleResult[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const item = raw as Record<string, unknown>;
+    if (typeof item.label !== "string" || typeof item.total !== "number" || typeof item.maximum !== "number") continue;
+    const interpretation = readScoreInterpretation(item.interpretation);
+    result.push({
+      id: typeof item.id === "string" ? item.id : `scale_${result.length + 1}`,
+      label: item.label,
+      total: item.total,
+      minimum: typeof item.minimum === "number" ? item.minimum : 0,
+      maximum: item.maximum,
+      ...(interpretation ? { interpretation } : {}),
+    });
+  }
+  return result;
+}
+
 function buildReport(session: ReportSessionRow, instrument: Instrument): ReportPayload {
   const score = session.score || {};
   const total = typeof score.total === "number" ? score.total : null;
   const maximum = typeof score.maximum === "number" ? score.maximum : null;
+  const interpretation = readScoreInterpretation(score.interpretation);
+  const subscales = readScoreSubscales(score.subscales);
   return {
     id: session.report_id || "",
     toolTitle: instrument.title,
@@ -298,7 +358,12 @@ function buildReport(session: ReportSessionRow, instrument: Instrument): ReportP
     groupLabel: GROUP_LABELS[session.audience_group],
     ageBand: session.age_band,
     ageBandLabel: AGE_BAND_LABELS[session.age_band],
-    score: { total, maximum },
+    score: {
+      total,
+      maximum,
+      ...(interpretation ? { interpretation } : {}),
+      ...(subscales.length ? { subscales } : {}),
+    },
     scoringVersion: session.scoring_version,
     completedAt: session.updated_at,
     expiresAt: session.report_expires_at || session.expires_at,
@@ -310,6 +375,11 @@ function buildReportEmailText(report: ReportPayload): string {
   const scoreLine = report.score.total !== null && report.score.maximum !== null
     ? `نتیجهٔ خام: ${report.score.total} از ${report.score.maximum}`
     : "نتیجهٔ خام در این گزارش ثبت نشده است.";
+  const interpretationLines = report.score.interpretation
+    ? [
+      `تفسیر غربالگری: ${report.score.interpretation.label}${report.score.interpretation.description ? ` — ${report.score.interpretation.description}` : ""}`,
+    ]
+    : [];
   return [
     "سلام،",
     "این گزارش بر اساس درخواست شما و با رضایت جداگانه برای دریافت آن به این ایمیل فرستاده شده است.",
@@ -319,6 +389,7 @@ function buildReportEmailText(report: ReportPayload): string {
     `گروه: ${report.groupLabel} · بازهٔ سنی: ${report.ageBandLabel}`,
     `زمان تکمیل: ${formatReportDate(report.completedAt)}`,
     scoreLine,
+    ...interpretationLines,
     `نسخهٔ نمره‌گذاری: ${report.scoringVersion}`,
     "",
     report.disclaimer,
@@ -394,6 +465,23 @@ function assertCurrentInstrument(session: SessionRow, instrument: Instrument | u
   ) throw fail("instrument_unavailable", 410);
 }
 
+function findScoreBand(bands: unknown, value: number): ScoreInterpretation | undefined {
+  if (!Array.isArray(bands)) return undefined;
+  for (const raw of bands) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const band = raw as Partial<ScoreBand>;
+    if (
+      typeof band.minimum === "number" && typeof band.maximum === "number" &&
+      typeof band.label === "string" && band.label.trim() &&
+      typeof band.description === "string" &&
+      value >= band.minimum && value <= band.maximum
+    ) {
+      return { label: band.label, description: band.description };
+    }
+  }
+  return undefined;
+}
+
 function scoreAssessment(instrument: Instrument, answers: Record<string, OptionValue>) {
   if (!isScoringReady(instrument)) throw fail("scoring_version_unavailable", 409);
   const config = instrument.scoringConfig;
@@ -411,24 +499,60 @@ function scoreAssessment(instrument: Instrument, answers: Record<string, OptionV
         !question?.options.some((option) => option.value === value);
     })
   ) throw fail("incomplete_or_invalid_answers");
-  const total = values.reduce((sum, value, index) => {
-    const numeric = value as number;
-    return sum + (reverseIds.has(questionIds[index]) ? minimum + maximum - numeric : numeric);
-  }, 0);
-  return { total, minimum: questionIds.length * minimum, maximum: questionIds.length * maximum, scoringVersion: instrument.scoringVersion };
+  const adjusted = (id: string, reverse: Set<string>) => {
+    const value = answers[id] as number;
+    return reverse.has(id) ? minimum + maximum - value : value;
+  };
+  const total = questionIds.reduce((sum, id) => sum + adjusted(id, reverseIds), 0);
+  const subscales: SubscaleResult[] = [];
+  const rawSubscales = Array.isArray(config.subscales) ? config.subscales as unknown[] : [];
+  for (const raw of rawSubscales) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const sub = raw as Record<string, unknown>;
+    if (typeof sub.label !== "string" || !sub.label.trim() || !Array.isArray(sub.questionIds)) continue;
+    const ids = sub.questionIds.filter((id): id is string => typeof id === "string" && questionIds.includes(id));
+    if (ids.length === 0 || ids.length !== sub.questionIds.length) continue;
+    const subReverse = new Set(
+      Array.isArray(sub.reverseQuestionIds)
+        ? sub.reverseQuestionIds.filter((id): id is string => typeof id === "string" && ids.includes(id))
+        : [],
+    );
+    const subTotal = ids.reduce((sum, id) => sum + adjusted(id, subReverse), 0);
+    const subMinimum = ids.length * minimum;
+    const subMaximum = ids.length * maximum;
+    const interpretation = findScoreBand(sub.bands, subTotal);
+    subscales.push({
+      id: typeof sub.id === "string" && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(sub.id) ? sub.id : `scale_${subscales.length + 1}`,
+      label: sub.label,
+      total: subTotal,
+      minimum: subMinimum,
+      maximum: subMaximum,
+      ...(interpretation ? { interpretation } : {}),
+    });
+  }
+  const interpretation = findScoreBand(config.bands, total);
+  return {
+    total,
+    minimum: questionIds.length * minimum,
+    maximum: questionIds.length * maximum,
+    scoringVersion: instrument.scoringVersion,
+    ...(interpretation ? { interpretation } : {}),
+    ...(subscales.length ? { subscales } : {}),
+  };
 }
 
 async function handleAction(payload: Record<string, unknown>, origin: string): Promise<Response> {
   const action = payload.action;
   if (action === "catalog") {
     const params = new URLSearchParams({
-      select: "assessment_code,title,audience_group,age_bands,questions,scoring_config,instrument_version,scoring_version,source_url,is_active",
+      select: "assessment_code,title,audience_group,age_bands,questions,scoring_config,instrument_version,scoring_version,source_url,is_active,age_description,respondent_description,administration_method,estimated_duration,public_limitations,public_attribution",
       is_active: "eq.true",
       order: "assessment_code.asc",
       limit: "100",
     });
     const records = await database(`assessment_instruments?${params}`) as Array<Record<string, unknown>>;
     const instruments = records.flatMap((row) => {
+      const textValue = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
       const instrument: Instrument = {
         id: String(row.assessment_code),
         title: typeof row.title === "string" ? row.title : "",
@@ -451,6 +575,12 @@ async function handleAction(payload: Record<string, unknown>, origin: string): P
         scoringVersion: instrument.scoringVersion,
         questionCount: instrument.questions.length,
         source: typeof row.source_url === "string" && /^https:\/\//i.test(row.source_url) ? row.source_url : undefined,
+        ageDescription: textValue(row.age_description),
+        respondentDescription: textValue(row.respondent_description),
+        administrationMethod: textValue(row.administration_method),
+        estimatedDuration: textValue(row.estimated_duration),
+        publicLimitations: textValue(row.public_limitations),
+        publicAttribution: textValue(row.public_attribution),
       }];
     });
     return json(origin, { groups: ["children", "parents", "adults"], instruments });

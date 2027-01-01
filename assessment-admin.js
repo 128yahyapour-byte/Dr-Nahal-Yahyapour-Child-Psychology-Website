@@ -41,7 +41,14 @@
     retention_policy_missing: "سیاست نگهداری در سامانه پیدا نشد.",
     invalid_retention_policy: "مقادیر مهلت نگهداری باید عدد صحیح باشند.",
     invalid_instrument_code: "کد ابزار فقط با حروف کوچک انگلیسی، عدد، خط تیره و زیرخط ساخته شود.",
-    invalid_version: "نسخهٔ پرسش‌نامه و نسخهٔ نمره‌گذاری فقط با حروف لاتین، عدد، نقطه، خط تیره و زیرخط ساخته شوند.",
+    invalid_version: "شناسهٔ نسخهٔ ابزار و در ابزار استاندارد شناسهٔ نمره‌گذاری را با حروف لاتین، عدد، نقطه، خط تیره یا زیرخط وارد کنید.",
+    invalid_instrument_kind: "نوع رکورد انتخاب‌شده معتبر نیست.",
+    invalid_translation_status: "وضعیت ترجمهٔ فارسی معتبر نیست.",
+    invalid_rights_status: "وضعیت حقوق استفاده معتبر نیست.",
+    invalid_educational_activity: "فعالیت آموزشی باید بدون پرسش، نمره‌گذاری و بازهٔ سنی آزمون ثبت شود.",
+    invalid_instrument_metadata: "فرادادهٔ ابزار کامل یا در محدودهٔ مجاز نیست.",
+    translation_evidence_required: "برای وضعیت ترجمهٔ انتخاب‌شده، مدرک ترجمه لازم است.",
+    working_translation_rights_required: "ترجمهٔ کاری فقط پس از تأیید مستند حقوق استفاده ثبت می‌شود.",
     invalid_title: "عنوان ابزار را وارد کنید.",
     invalid_group: "گروه انتخاب‌شده معتبر نیست.",
     invalid_reference: "نشانی منبع باید با https شروع شود و طول ارجاع‌ها حداکثر ۵۰۰ نویسه باشد.",
@@ -647,7 +654,8 @@
       const title = document.createElement("h3");
       title.textContent = `${instrument.title} · ${instrument.assessmentCode}`;
       const detail = document.createElement("p");
-      detail.textContent = `پرسش‌نامه ${instrument.instrumentVersion} · نمره‌گذاری ${instrument.scoringVersion} · ${groupLabels[instrument.group] || instrument.group} · ${instrument.questions?.length || 0} پرسش`;
+      const scoringLabel = instrument.instrumentKind === "educational_activity" ? "بدون نمره‌گذاری" : `نمره‌گذاری ${instrument.scoringVersion}`;
+      detail.textContent = `نسخه ${instrument.instrumentVersion} · ${scoringLabel} · ${groupLabels[instrument.group] || instrument.group} · ${instrument.questions?.length || 0} پرسش`;
       const status = document.createElement("span");
       status.className = `instrument-state${instrument.isActive ? " is-active" : ""}`;
       status.textContent = instrument.isActive ? "فعال برای شروع جدید" : instrument.disabledReason || "غیرفعال";
@@ -672,19 +680,49 @@
     });
   }
 
+  function syncInstrumentKindFields() {
+    const isEducationalActivity = $("instrument-kind").value === "educational_activity";
+    const scoringVersion = $("scoring-version");
+    const scoringVersionField = $("instrument-scoring-version-field");
+    $("instrument-question-field").hidden = isEducationalActivity;
+    $("instrument-scoring-field").hidden = isEducationalActivity;
+    $("instrument-age-band-field").hidden = isEducationalActivity;
+    scoringVersionField.hidden = isEducationalActivity;
+    $("instrument-questions").required = !isEducationalActivity;
+    $("instrument-scoring").required = !isEducationalActivity;
+    scoringVersion.required = !isEducationalActivity;
+    scoringVersion.disabled = isEducationalActivity;
+    $("instrument-translation-status").disabled = isEducationalActivity;
+
+    if (isEducationalActivity) {
+      if (scoringVersion.value !== "not-applicable") scoringVersion.dataset.standardizedValue = scoringVersion.value;
+      scoringVersion.value = "not-applicable";
+      $("instrument-questions").value = "[]";
+      $("instrument-scoring").value = "{}";
+      $("instrument-translation-status").value = "not_applicable";
+      $("instrument-age-band-field").querySelectorAll('input[name="ageBands"]').forEach((input) => { input.checked = false; });
+    } else {
+      if (scoringVersion.value === "not-applicable") scoringVersion.value = scoringVersion.dataset.standardizedValue || "";
+      if ($("instrument-translation-status").value === "not_applicable") $("instrument-translation-status").value = "unknown";
+    }
+  }
+
   async function createInstrument(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const submit = form.querySelector('button[type="submit"]');
+    const isEducationalActivity = $("instrument-kind").value === "educational_activity";
     setStatus($("instrument-form-status"), "");
-    let questions;
-    let scoringConfig;
-    try {
-      questions = JSON.parse($("instrument-questions").value);
-      scoringConfig = JSON.parse($("instrument-scoring").value);
-    } catch {
-      setStatus($("instrument-form-status"), "JSON پرسش‌ها یا نمره‌گذاری قابل خواندن نیست.", "error");
-      return;
+    let questions = [];
+    let scoringConfig = {};
+    if (!isEducationalActivity) {
+      try {
+        questions = JSON.parse($("instrument-questions").value);
+        scoringConfig = JSON.parse($("instrument-scoring").value);
+      } catch {
+        setStatus($("instrument-form-status"), "JSON پرسش‌ها یا نمره‌گذاری قابل خواندن نیست.", "error");
+        return;
+      }
     }
     const ageBands = Array.from(form.querySelectorAll('input[name="ageBands"]:checked')).map((input) => input.value);
     const payload = {
@@ -693,19 +731,34 @@
       instrumentVersion: $("instrument-version").value.trim(),
       scoringVersion: $("scoring-version").value.trim(),
       group: $("instrument-group").value,
+      instrumentKind: $("instrument-kind").value,
+      translationStatus: $("instrument-translation-status").value,
       ageBands,
+      ageDescription: $("instrument-age-description").value.trim(),
+      respondentDescription: $("instrument-respondent").value.trim(),
+      administrationMethod: $("instrument-method").value.trim(),
+      estimatedDuration: $("instrument-duration").value.trim(),
+      publicLimitations: $("instrument-limitations").value.trim(),
       questions,
       scoringConfig,
       sourceUrl: $("instrument-source").value.trim() || null,
+      versionEvidence: $("instrument-version-evidence").value.trim() || null,
+      translationEvidence: $("instrument-translation-evidence").value.trim() || null,
       validationReference: $("instrument-validation").value.trim() || null,
+      validationEvidence: $("instrument-validation-evidence").value.trim() || null,
+      ageFitEvidence: $("instrument-age-fit-evidence").value.trim() || null,
+      rightsStatus: $("instrument-rights-status").value,
       rightsReference: $("instrument-rights").value.trim() || null,
-      rightsConfirmed: $("instrument-rights-confirmed").checked,
+      rightsEvidence: $("instrument-rights-evidence").value.trim() || null,
+      scoringGuideReference: $("instrument-scoring-guide").value.trim() || null,
+      publicAttribution: $("instrument-attribution").value.trim() || null,
       disabledReason: $("instrument-disabled-reason").value.trim() || null,
     };
     submit.disabled = true;
     try {
       await api("instruments.create", payload);
       form.reset();
+      syncInstrumentKindFields();
       setStatus($("instrument-form-status"), "نسخه به‌صورت غیرفعال ثبت شد. برای استفاده، آن را جداگانه بازبینی و فعال کنید.", "success");
       await loadInstruments();
     } catch (error) {
@@ -1715,12 +1768,14 @@
   $("case-note-form").addEventListener("submit", addCaseNote);
   $("bookings-refresh").addEventListener("click", () => loadBookings().catch((error) => setStatus($("admin-status"), showError(error), "error")));
   $("instruments-refresh").addEventListener("click", () => loadInstruments().catch((error) => setStatus($("admin-status"), showError(error), "error")));
+  $("instrument-kind").addEventListener("change", syncInstrumentKindFields);
   $("instrument-form").addEventListener("submit", createInstrument);
   $("retention-form").addEventListener("submit", saveRetention);
   $("audit-refresh").addEventListener("click", () => loadAudit().catch((error) => setStatus($("admin-status"), showError(error), "error")));
   $("staff-refresh").addEventListener("click", () => loadStaff().catch((error) => setStatus($("admin-status"), showError(error), "error")));
   $("staff-form").addEventListener("submit", saveStaff);
 
+  syncInstrumentKindFields();
   captureMagicLink();
   if (state.session) {
     enterApp().catch((error) => {

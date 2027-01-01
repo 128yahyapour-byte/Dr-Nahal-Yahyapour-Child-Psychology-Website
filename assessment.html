@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#F7F6F0">
   <meta name="color-scheme" content="light">
   <title>مسیر ارزیابی | نهال یحیی‌پور</title>
-  <meta name="description" content="انتخاب ابزار مجاز، رضایت آگاهانه و انجام امن ارزیابی روان‌شناختی؛ هیچ پرسش‌نامه‌ای بدون تأیید متن فارسی و مجوز آنلاین فعال نمی‌شود.">
+  <meta name="description" content="انتخاب ابزار، رضایت آگاهانه و انجام امن ارزیابی روان‌شناختی آنلاین؛ با ترجمهٔ کاری فارسی، محدودیت‌های هر ابزار و یادآوری غیرتشخیصی‌بودن نتیجه.">
   <link rel="canonical" href="https://drnahaly.ir/assessment.html">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/vazirmatn-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
   <a class="skip-link" href="#main">رفتن به محتوای اصلی</a>
@@ -30,7 +30,7 @@
       <div class="wrap assessment-shell">
         <p class="eyebrow">مرکز ارزیابی با رضایت آگاهانه</p>
         <h1 id="page-title">مسیر ارزیابی را با آگاهی انتخاب کنید.</h1>
-        <p class="section-intro">ابتدا گروه و ابزار را انتخاب کنید. تا وقتی متن فارسیِ دقیق، تناسب سنی، راهنمای نمره‌گذاری و اجازهٔ اجرای آنلاین تأیید نشوند، هیچ پرسش‌نامه‌ای فعال نیست و این صفحه پاسخی دریافت نمی‌کند.</p>
+        <p class="section-intro">ابتدا گروه و ابزار را انتخاب کنید. پرسش‌نامه‌ها با ترجمهٔ کاری فارسی و بر پایهٔ نسخهٔ مرجع هر ابزار آماده‌اند؛ ماهیت غربالگری، دامنهٔ سنی و محدودیت‌های هر ابزار پیش از شروع و در فهرست تست‌ها آمده است.</p>
         <div class="assessment-privacy-note" role="note">
           <h2>پیش از شروع، این نکته‌ها را بدانید</h2>
           <ul>
@@ -125,6 +125,7 @@
         <div class="assessment-stage" id="assessment-session-stage" aria-labelledby="assessment-session-title" tabindex="-1" hidden>
           <h2 id="assessment-session-title">ارزیابی</h2>
           <p class="assessment-instrument-line" id="assessment-active-instrument"></p>
+          <p class="field-hint" id="assessment-active-guidance" hidden></p>
           <div class="assessment-token-panel" id="assessment-token-panel" hidden>
             <h3>کد ادامهٔ امن</h3>
             <p>این کد در این مرورگر ذخیره نمی‌شود. آن را در جای امنی نگه دارید؛ هرکس کد را داشته باشد می‌تواند ارزیابی را ادامه دهد یا داده‌هایش را حذف کند.</p>
@@ -175,7 +176,7 @@
           </div>
         </div>
 
-        <p class="assessment-status" id="assessment-status" role="status" aria-live="polite">در حال حاضر هیچ ابزار مجاز و فعالی برای اجرای آنلاین وجود ندارد؛ اطلاعات پایه یا پاسخ‌ها به سامانه فرستاده نمی‌شوند.</p>
+        <p class="assessment-status" id="assessment-status" role="status" aria-live="polite">فهرست ابزارهای آنلاین در حال بارگذاری است…</p>
 
         <section class="assessment-resume" aria-labelledby="resume-title">
           <h2 id="resume-title">ادامهٔ ارزیابی یا حذف داده‌ها</h2>
@@ -207,6 +208,6 @@
   </footer>
   <script src="script.js?v=15" defer></script>
   <script src="assessment-config.js" defer></script>
-  <script src="assessment.js?v=8" defer></script>
+  <script src="assessment.js?v=10" defer></script>
 </body>
 </html>

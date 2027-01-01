@@ -334,30 +334,44 @@
 
       <section class="view" id="view-instruments" hidden aria-labelledby="view-title">
         <section class="panel">
-          <div class="panel-heading"><div><h2>ابزارها و نسخه‌های موجود</h2><p>نسخه‌های ثبت‌شده تغییرناپذیرند؛ برای تغییر پرسش یا نمره‌گذاری، نسخهٔ تازه بسازید.</p></div><button class="button button--secondary" id="instruments-refresh" type="button">تازه‌سازی</button></div>
+          <div class="panel-heading"><div><h2>ابزارها و نسخه‌های موجود</h2><p>نسخه‌های ثبت‌شده تغییرناپذیرند؛ شواهد و جزئیات نمره‌گذاری فقط در این پنل خصوصی دیده می‌شوند. فعالیت‌های آموزشی بدون سؤال و نمره ثبت می‌شوند.</p></div><button class="button button--secondary" id="instruments-refresh" type="button">تازه‌سازی</button></div>
           <div class="instrument-list" id="instrument-list"></div>
         </section>
         <section class="panel">
-          <div class="panel-heading"><div><h2>ثبت نسخهٔ تازه</h2><p>نسخهٔ تازه ابتدا غیرفعال می‌ماند. فعال‌سازی فقط پس از تأیید حقوق، اعتبارسنجی، پرسش‌ها و روش نمره‌گذاری ممکن است.</p></div></div>
+          <div class="panel-heading"><div><h2>ثبت نسخهٔ تازه</h2><p>نسخه ابتدا غیرفعال می‌ماند. فعال‌سازی ابزار استاندارد نیازمند مستندات نسخه، ترجمه، حقوق، اعتبارسنجی، تناسب سن و راهنمای نمره‌گذاری است. فعالیت آموزشی هرگز قابل امتیازدهی یا فعال‌سازی نیست.</p></div></div>
           <form id="instrument-form">
             <div class="form-grid">
-              <div class="field"><label for="instrument-code">کد ابزار</label><input id="instrument-code" name="assessmentCode" type="text" dir="ltr" pattern="[a-z0-9][a-z0-9_-]{1,63}" maxlength="64" required></div>
+              <div class="field"><label for="instrument-code">کد ابزار یا موضوع</label><input id="instrument-code" name="assessmentCode" type="text" dir="ltr" pattern="[a-z0-9][a-z0-9_-]{1,63}" maxlength="64" required></div>
               <div class="field"><label for="instrument-title">عنوان نمایشی</label><input id="instrument-title" name="title" type="text" maxlength="180" required></div>
-              <div class="field"><label for="instrument-version">نسخهٔ پرسش‌نامه</label><input id="instrument-version" name="instrumentVersion" type="text" dir="ltr" maxlength="64" required></div>
-              <div class="field"><label for="scoring-version">نسخهٔ نمره‌گذاری</label><input id="scoring-version" name="scoringVersion" type="text" dir="ltr" maxlength="64" required></div>
-              <div class="field"><label for="instrument-group">گروه</label><select id="instrument-group" name="group" required><option value="children">کودک یا نوجوان</option><option value="parents">والد یا سرپرست</option><option value="adults">بزرگسالان</option></select></div>
-              <fieldset class="field age-band-field"><legend>بازه‌های سنی مجاز</legend>
+              <div class="field"><label for="instrument-version">شناسهٔ نسخهٔ ثبت‌شده</label><input id="instrument-version" name="instrumentVersion" type="text" dir="ltr" maxlength="64" required><span class="field-hint">برای نسخهٔ اصلی، ویرایش دقیق را وارد کنید؛ برای فعالیت آموزشی، شناسهٔ رکورد را بنویسید.</span></div>
+              <div class="field" id="instrument-scoring-version-field"><label for="scoring-version">شناسهٔ روش نمره‌گذاری</label><input id="scoring-version" name="scoringVersion" type="text" dir="ltr" maxlength="64" required><span class="field-hint">برای فعالیت آموزشیِ بدون نمره‌گذاری، این فیلد پنهان می‌شود.</span></div>
+              <div class="field"><label for="instrument-group">دستهٔ عمومی</label><select id="instrument-group" name="group" required><option value="children">کودک یا نوجوان</option><option value="parents">والدین و خانواده</option><option value="adults">بزرگسالان</option></select></div>
+              <div class="field"><label for="instrument-kind">نوع رکورد</label><select id="instrument-kind" name="instrumentKind" required><option value="standardized">ابزار استاندارد</option><option value="educational_activity">فعالیت یا موضوع آموزشیِ غیرآزمونی</option></select><span class="field-hint">برای فعالیت‌های رشدی، Goodenough آنلاین، DISC، هوش‌های چندگانه و آگاهی از خطاهای شناختی، گزینهٔ آموزشی را برگزینید.</span></div>
+              <div class="field"><label for="instrument-translation-status">وضعیت ترجمهٔ فارسی</label><select id="instrument-translation-status" name="translationStatus" required><option value="unknown">نامشخص</option><option value="validated_fa">اعتبارسنجی‌شده</option><option value="working_unvalidated">ترجمهٔ کاری، اعتبارسنجی‌نشده</option><option value="original_only">فقط نسخهٔ اصلی</option><option value="unavailable">در دسترس نیست</option><option value="not_applicable">موضوعیت ندارد (فعالیت آموزشی)</option></select></div>
+              <div class="field"><label for="instrument-rights-status">وضعیت حقوق استفاده</label><select id="instrument-rights-status" name="rightsStatus" required><option value="unknown">نامشخص</option><option value="permission_required">نیازمند مجوز</option><option value="permission_confirmed">مجوز تأییدشده</option><option value="permission_not_required">مجوز لازم نیست، مستند شده</option><option value="not_applicable">موضوعیت ندارد</option></select></div>
+              <fieldset class="field age-band-field" id="instrument-age-band-field"><legend>بازه‌های سنی مجازِ نسخه</legend>
                 <div class="age-band-grid">
                   <label><input type="checkbox" name="ageBands" value="under_7"> کمتر از ۷ سال</label><label><input type="checkbox" name="ageBands" value="7_11"> ۷ تا ۱۱ سال</label><label><input type="checkbox" name="ageBands" value="12_17"> ۱۲ تا ۱۷ سال</label><label><input type="checkbox" name="ageBands" value="18_24"> ۱۸ تا ۲۴ سال</label><label><input type="checkbox" name="ageBands" value="25_44"> ۲۵ تا ۴۴ سال</label><label><input type="checkbox" name="ageBands" value="45_64"> ۴۵ تا ۶۴ سال</label><label><input type="checkbox" name="ageBands" value="65_plus"> ۶۵ سال و بیشتر</label>
                 </div>
               </fieldset>
-              <div class="field field--full"><label for="instrument-questions">پرسش‌ها (JSON)</label><textarea id="instrument-questions" name="questions" dir="ltr" rows="8" spellcheck="false" required placeholder='[{"id":"q1","prompt":"متن تأییدشدهٔ پرسش","options":[{"value":0,"label":"هرگز"},{"value":1,"label":"گاهی"}]}]'></textarea><span class="field-hint">هر پرسش باید id یکتا، متن و دست‌کم دو گزینهٔ عددی داشته باشد.</span></div>
-              <div class="field field--full"><label for="instrument-scoring">روش نمره‌گذاری (JSON)</label><textarea id="instrument-scoring" name="scoringConfig" dir="ltr" rows="4" spellcheck="false" required placeholder='{"kind":"sum","questionIds":["q1"],"minimum":0,"maximum":1,"reverseQuestionIds":[]}'></textarea><span class="field-hint">در این نسخه، جمع گزینه‌های عددی و معکوس‌سازی اختیاری پشتیبانی می‌شود.</span></div>
-              <div class="field"><label for="instrument-source">نشانی منبع</label><input id="instrument-source" name="sourceUrl" type="url" dir="ltr" maxlength="500"></div>
-              <div class="field"><label for="instrument-validation">مرجع اعتبارسنجی</label><input id="instrument-validation" name="validationReference" type="text" maxlength="500"></div>
-              <div class="field field--full"><label for="instrument-rights">مرجع حقوق استفادهٔ آنلاین</label><input id="instrument-rights" name="rightsReference" type="text" maxlength="500"></div>
-              <div class="field"><label class="check-label"><input id="instrument-rights-confirmed" name="rightsConfirmed" type="checkbox"> حقوق استفادهٔ آنلاین این نسخه تأیید شده است</label><span class="field-hint">تأیید حقوق به‌تنهایی ابزار را فعال نمی‌کند؛ همهٔ شروط فنی و بالینی نیز بررسی می‌شوند.</span></div>
+              <div class="field"><label for="instrument-age-description">سن مناسب و دامنهٔ کاربرد</label><input id="instrument-age-description" name="ageDescription" type="text" maxlength="500" required></div>
+              <div class="field"><label for="instrument-respondent">پاسخ‌دهنده یا شرکت‌کننده</label><input id="instrument-respondent" name="respondentDescription" type="text" maxlength="500" required></div>
+              <div class="field field--full"><label for="instrument-method">روش اجرا</label><textarea id="instrument-method" name="administrationMethod" rows="3" maxlength="2000" required></textarea></div>
+              <div class="field"><label for="instrument-duration">مدت تقریبی</label><input id="instrument-duration" name="estimatedDuration" type="text" maxlength="300" required></div>
               <div class="field"><label for="instrument-disabled-reason">دلیل غیرفعال‌بودن (اختیاری)</label><input id="instrument-disabled-reason" name="disabledReason" type="text" maxlength="500"></div>
+              <div class="field field--full"><label for="instrument-limitations">محدودیت‌های قابل نمایش برای عموم</label><textarea id="instrument-limitations" name="publicLimitations" rows="3" maxlength="2000" required></textarea></div>
+              <div class="field field--full" id="instrument-question-field"><label for="instrument-questions">پرسش‌ها (JSON؛ خصوصی)</label><textarea id="instrument-questions" name="questions" dir="ltr" rows="8" spellcheck="false" required placeholder='[{"id":"q1","prompt":"متن تأییدشدهٔ پرسش","options":[{"value":0,"label":"هرگز"},{"value":1,"label":"گاهی"}]}]'></textarea><span class="field-hint">هر پرسش باید id یکتا، متن و دست‌کم دو گزینهٔ عددی داشته باشد.</span></div>
+              <div class="field field--full" id="instrument-scoring-field"><label for="instrument-scoring">روش نمره‌گذاری (JSON؛ خصوصی)</label><textarea id="instrument-scoring" name="scoringConfig" dir="ltr" rows="4" spellcheck="false" required placeholder='{"kind":"sum","questionIds":["q1"],"minimum":0,"maximum":1,"reverseQuestionIds":[]}'></textarea><span class="field-hint">راهنما و کلید نمره‌گذاری در صفحهٔ عمومی نمایش داده نمی‌شوند.</span></div>
+              <div class="field"><label for="instrument-source">نشانی منبع (داخلی)</label><input id="instrument-source" name="sourceUrl" type="url" dir="ltr" maxlength="500"></div>
+              <div class="field"><label for="instrument-version-evidence">مدرک شناسایی و تأیید نسخهٔ دقیق</label><textarea id="instrument-version-evidence" name="versionEvidence" rows="3" maxlength="4000"></textarea></div>
+              <div class="field"><label for="instrument-translation-evidence">مدرک وضعیت ترجمه</label><textarea id="instrument-translation-evidence" name="translationEvidence" rows="3" maxlength="4000"></textarea></div>
+              <div class="field"><label for="instrument-validation">مرجع اعتبارسنجی (داخلی)</label><input id="instrument-validation" name="validationReference" type="text" maxlength="500"></div>
+              <div class="field"><label for="instrument-validation-evidence">شواهد اعتبارسنجی</label><textarea id="instrument-validation-evidence" name="validationEvidence" rows="3" maxlength="4000"></textarea></div>
+              <div class="field"><label for="instrument-age-fit-evidence">شواهد تناسب با سن و جمعیت</label><textarea id="instrument-age-fit-evidence" name="ageFitEvidence" rows="3" maxlength="4000"></textarea></div>
+              <div class="field"><label for="instrument-rights">مرجع حقوق استفادهٔ همین نسخه (داخلی)</label><input id="instrument-rights" name="rightsReference" type="text" maxlength="500"></div>
+              <div class="field"><label for="instrument-rights-evidence">مدرک حقوق یا مجوز</label><textarea id="instrument-rights-evidence" name="rightsEvidence" rows="3" maxlength="4000"></textarea></div>
+              <div class="field"><label for="instrument-scoring-guide">مرجع راهنمای نمره‌گذاری (خصوصی)</label><textarea id="instrument-scoring-guide" name="scoringGuideReference" rows="3" maxlength="2000"></textarea></div>
+              <div class="field"><label for="instrument-attribution">انتسابی که مجوز الزام می‌کند (عمومی)</label><textarea id="instrument-attribution" name="publicAttribution" rows="2" maxlength="1000"></textarea></div>
             </div>
             <p class="status form-status" id="instrument-form-status" role="status" aria-live="polite" hidden></p>
             <button class="button button--primary" type="submit">ثبت نسخهٔ غیرفعال</button>
@@ -403,6 +417,6 @@
   </div>
 
   <script src="assessment-config.js" defer></script>
-  <script src="assessment-admin.js?v=9" defer></script>
+  <script src="assessment-admin.js?v=10" defer></script>
 </body>
 </html>

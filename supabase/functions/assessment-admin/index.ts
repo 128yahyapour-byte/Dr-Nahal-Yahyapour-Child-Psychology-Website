@@ -1,3 +1,5 @@
+import { validateScoringConfig } from "../_shared/assessment-scoring.ts";
+
 type Role = "intake" | "clinician" | "administrator";
 type AdminUser = { id: string; email: string; role: Role };
 type InstrumentRow = {
@@ -7,7 +9,22 @@ type InstrumentRow = {
   scoring_version: string;
   title: string;
   audience_group: "children" | "parents" | "adults";
+  instrument_kind: "standardized" | "educational_activity";
   age_bands: string[];
+  translation_status: string;
+  translation_evidence: string | null;
+  version_evidence: string | null;
+  validation_evidence: string | null;
+  age_fit_evidence: string | null;
+  rights_status: string;
+  rights_evidence: string | null;
+  scoring_guide_reference: string | null;
+  age_description: string;
+  respondent_description: string;
+  administration_method: string;
+  estimated_duration: string;
+  public_limitations: string;
+  public_attribution: string | null;
   questions: Question[];
   scoring_config: Record<string, unknown>;
   source_url: string | null;
@@ -76,12 +93,15 @@ type CbtTemplateRow = {
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const BODY_LIMIT = 256 * 1024;
-const ALLOWED_ORIGINS = new Set(
-  (Deno.env.get("ASSESSMENT_ALLOWED_ORIGINS") || "https://drnahaly.ir,https://www.drnahaly.ir")
+const ALLOWED_ORIGINS = new Set([
+  "https://drnahaly.ir",
+  "https://www.drnahaly.ir",
+  "https://dr-nahal-yahyapour-child-psychology-lu67--preview.freemilk.app",
+  ...(Deno.env.get("ASSESSMENT_ALLOWED_ORIGINS") || "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
-);
+]);
 const ROLE_VALUES = new Set<Role>(["intake", "clinician", "administrator"]);
 const AGE_BANDS = new Set(["under_7", "7_11", "12_17", "18_24", "25_44", "45_64", "65_plus"]);
 const TEMPLATE_KINDS = new Set(["homework", "parent_training"]);
@@ -303,14 +323,29 @@ function mapInstrument(row: InstrumentRow) {
     scoringVersion: row.scoring_version,
     title: row.title,
     group: row.audience_group,
+    instrumentKind: row.instrument_kind,
     ageBands: row.age_bands,
+    ageDescription: row.age_description,
+    ageFitEvidence: row.age_fit_evidence,
+    respondentDescription: row.respondent_description,
+    administrationMethod: row.administration_method,
+    estimatedDuration: row.estimated_duration,
+    translationStatus: row.translation_status,
+    translationEvidence: row.translation_evidence,
+    versionEvidence: row.version_evidence,
+    validationReference: row.validation_reference,
+    validationEvidence: row.validation_evidence,
+    rightsStatus: row.rights_status,
+    rightsReference: row.rights_reference,
+    rightsEvidence: row.rights_evidence,
+    rightsConfirmed: row.rights_confirmed,
+    rightsConfirmedAt: row.rights_confirmed_at,
+    scoringGuideReference: row.scoring_guide_reference,
+    publicLimitations: row.public_limitations,
+    publicAttribution: row.public_attribution,
     questions: row.questions,
     scoringConfig: row.scoring_config,
     sourceUrl: row.source_url,
-    validationReference: row.validation_reference,
-    rightsReference: row.rights_reference,
-    rightsConfirmed: row.rights_confirmed,
-    rightsConfirmedAt: row.rights_confirmed_at,
     disabledReason: row.disabled_reason,
     isActive: row.is_active,
     createdAt: row.created_at,
@@ -323,69 +358,105 @@ function validateInstrument(payload: Record<string, unknown>) {
   const scoringVersion = typeof payload.scoringVersion === "string" ? payload.scoringVersion.trim() : "";
   const title = typeof payload.title === "string" ? payload.title.trim() : "";
   const group = payload.group;
-  const ageBands = payload.ageBands;
-  const questions = payload.questions;
-  const scoring = payload.scoringConfig;
+  const kind = payload.instrumentKind;
+  const translationStatus = payload.translationStatus;
+  const rightsStatus = payload.rightsStatus;
   if (!/^[a-z0-9][a-z0-9_-]{1,63}$/.test(code)) throw fail("invalid_instrument_code");
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(instrumentVersion) || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(scoringVersion)) throw fail("invalid_version");
+  const validScoringVersion = kind === "educational_activity"
+    ? scoringVersion === "not-applicable"
+    : /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(scoringVersion);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(instrumentVersion) || !validScoringVersion) throw fail("invalid_version");
   if (title.length < 1 || title.length > 180) throw fail("invalid_title");
   if (group !== "children" && group !== "parents" && group !== "adults") throw fail("invalid_group");
-  if (!Array.isArray(ageBands) || ageBands.length === 0 || ageBands.some((item) => typeof item !== "string" || !AGE_BANDS.has(item))) throw fail("invalid_age_bands");
+  if (kind !== "standardized" && kind !== "educational_activity") throw fail("invalid_instrument_kind");
+  if (!new Set(["validated_fa", "working_unvalidated", "original_only", "unknown", "unavailable", "not_applicable"]).has(String(translationStatus))) throw fail("invalid_translation_status");
+  if (!new Set(["unknown", "permission_required", "permission_confirmed", "permission_not_required", "not_applicable"]).has(String(rightsStatus))) throw fail("invalid_rights_status");
+
+  const ageBands = payload.ageBands;
+  if (!Array.isArray(ageBands) || ageBands.some((item) => typeof item !== "string" || !AGE_BANDS.has(item))) throw fail("invalid_age_bands");
   if (new Set(ageBands).size !== ageBands.length) throw fail("invalid_age_bands");
-  if (!Array.isArray(questions) || questions.length === 0 || questions.length > 100) throw fail("invalid_questions");
+  if (kind === "standardized" && ageBands.length === 0) throw fail("invalid_age_bands");
+  if (kind === "educational_activity" && (ageBands.length > 0 || translationStatus !== "not_applicable")) throw fail("invalid_educational_activity");
 
-  const questionIds = new Set<string>();
-  const cleanQuestions: Question[] = questions.map((raw) => {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw fail("invalid_questions");
-    const item = raw as Record<string, unknown>;
-    const id = typeof item.id === "string" ? item.id.trim() : "";
-    const prompt = typeof item.prompt === "string" ? item.prompt.trim() : "";
-    if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(id) || questionIds.has(id) || prompt.length < 1 || prompt.length > 1000) throw fail("invalid_questions");
-    questionIds.add(id);
-    if (!Array.isArray(item.options) || item.options.length < 2 || item.options.length > 10) throw fail("invalid_questions");
-    const options = item.options.map((rawOption) => {
-      if (!rawOption || typeof rawOption !== "object" || Array.isArray(rawOption)) throw fail("invalid_questions");
-      const option = rawOption as Record<string, unknown>;
-      const label = typeof option.label === "string" ? option.label.trim() : "";
-      if (!Number.isInteger(option.value) || label.length < 1 || label.length > 200) throw fail("invalid_questions");
-      return { value: option.value as number, label };
+  const questions = payload.questions;
+  const rawScoring = payload.scoringConfig;
+  let cleanQuestions: Question[] = [];
+  let cleanScoring: Record<string, unknown> = {};
+  if (kind === "standardized") {
+    if (!Array.isArray(questions) || questions.length === 0 || questions.length > 100) throw fail("invalid_questions");
+    const questionIds = new Set<string>();
+    cleanQuestions = questions.map((raw) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw fail("invalid_questions");
+      const item = raw as Record<string, unknown>;
+      const id = typeof item.id === "string" ? item.id.trim() : "";
+      const prompt = typeof item.prompt === "string" ? item.prompt.trim() : "";
+      if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(id) || questionIds.has(id) || prompt.length < 1 || prompt.length > 1000) throw fail("invalid_questions");
+      questionIds.add(id);
+      if (!Array.isArray(item.options) || item.options.length < 2 || item.options.length > 10) throw fail("invalid_questions");
+      const options = item.options.map((rawOption) => {
+        if (!rawOption || typeof rawOption !== "object" || Array.isArray(rawOption)) throw fail("invalid_questions");
+        const option = rawOption as Record<string, unknown>;
+        const label = typeof option.label === "string" ? option.label.trim() : "";
+        if (!Number.isInteger(option.value) || label.length < 1 || label.length > 200) throw fail("invalid_questions");
+        return { value: option.value as number, label };
+      });
+      if (new Set(options.map((option) => option.value)).size !== options.length) throw fail("invalid_questions");
+      return { id, prompt, options };
     });
-    if (new Set(options.map((option) => option.value)).size !== options.length) throw fail("invalid_questions");
-    return { id, prompt, options };
-  });
 
-  if (!scoring || typeof scoring !== "object" || Array.isArray(scoring)) throw fail("invalid_scoring_config");
-  const config = scoring as Record<string, unknown>;
-  const minimum = config.minimum;
-  const maximum = config.maximum;
-  const questionList = config.questionIds;
-  const reverseIds = config.reverseQuestionIds ?? [];
-  if (config.kind !== "sum" || !Number.isInteger(minimum) || !Number.isInteger(maximum) || (maximum as number) <= (minimum as number)) throw fail("invalid_scoring_config");
-  if (!Array.isArray(questionList) || questionList.length !== cleanQuestions.length || questionList.some((id) => typeof id !== "string" || !questionIds.has(id)) || new Set(questionList).size !== cleanQuestions.length) throw fail("invalid_scoring_config");
-  if (!Array.isArray(reverseIds) || reverseIds.some((id) => typeof id !== "string" || !questionIds.has(id))) throw fail("invalid_scoring_config");
-  for (const question of cleanQuestions) {
-    if (question.options.some((option) => option.value < (minimum as number) || option.value > (maximum as number))) throw fail("invalid_scoring_config");
+    if (!rawScoring || typeof rawScoring !== "object" || Array.isArray(rawScoring)) throw fail("invalid_scoring_config");
+    const config = rawScoring as Record<string, unknown>;
+    const minimum = config.minimum;
+    const maximum = config.maximum;
+    const questionList = config.questionIds;
+    const reverseIds = config.reverseQuestionIds ?? [];
+    if (config.kind !== "sum" || !Number.isInteger(minimum) || !Number.isInteger(maximum) || (maximum as number) <= (minimum as number)) throw fail("invalid_scoring_config");
+    if (!Array.isArray(questionList) || questionList.length !== cleanQuestions.length || questionList.some((id) => typeof id !== "string" || !questionIds.has(id)) || new Set(questionList).size !== cleanQuestions.length) throw fail("invalid_scoring_config");
+    if (!Array.isArray(reverseIds) || reverseIds.some((id) => typeof id !== "string" || !questionIds.has(id))) throw fail("invalid_scoring_config");
+    cleanScoring = { kind: "sum", questionIds: questionList, minimum, maximum, reverseQuestionIds: reverseIds };
+    if (config.bands !== undefined) cleanScoring.bands = config.bands;
+    if (config.subscales !== undefined) cleanScoring.subscales = config.subscales;
+    if (!validateScoringConfig(cleanQuestions, cleanScoring)) throw fail("invalid_scoring_config");
+  } else if (!Array.isArray(questions) || questions.length !== 0 || !rawScoring || typeof rawScoring !== "object" || Array.isArray(rawScoring) || Object.keys(rawScoring).length !== 0) {
+    throw fail("invalid_educational_activity");
   }
 
-  const reference = (key: string) => {
+  const text = (key: string, maximum: number, required = false) => {
     const value = payload[key];
-    if (value === null || value === undefined || value === "") return null;
-    if (typeof value !== "string" || value.trim().length > 500) throw fail("invalid_reference");
-    return value.trim();
+    if (value === null || value === undefined || value === "") {
+      if (required) throw fail("invalid_instrument_metadata");
+      return null;
+    }
+    if (typeof value !== "string" || value.trim().length > maximum || required && !value.trim()) throw fail("invalid_instrument_metadata");
+    return value.trim() || null;
   };
-  const rightsConfirmed = payload.rightsConfirmed === true;
-  const rightsReference = reference("rightsReference");
-  const validationReference = reference("validationReference");
-  if (rightsConfirmed && (!rightsReference || !validationReference)) throw fail("approval_references_required");
-  const sourceUrl = reference("sourceUrl");
+  const sourceUrl = text("sourceUrl", 500);
   if (sourceUrl && !/^https:\/\//i.test(sourceUrl)) throw fail("invalid_reference");
-  const disabledReason = reference("disabledReason");
+  const validationReference = text("validationReference", 500);
+  const rightsReference = text("rightsReference", 500);
+  const rightsEvidence = text("rightsEvidence", 4000);
+  const rightsConfirmed = rightsStatus === "permission_confirmed" || rightsStatus === "permission_not_required";
+  if (rightsConfirmed && (!rightsReference || !rightsEvidence || kind === "standardized" && !validationReference)) throw fail("approval_references_required");
+  const translationEvidence = text("translationEvidence", 4000);
+  if (["validated_fa", "working_unvalidated"].includes(String(translationStatus)) && !translationEvidence) throw fail("translation_evidence_required");
+  if (translationStatus === "working_unvalidated" && !rightsConfirmed) throw fail("working_translation_rights_required");
+  const versionEvidence = text("versionEvidence", 4000);
+  const validationEvidence = text("validationEvidence", 4000);
+  const ageFitEvidence = text("ageFitEvidence", 4000);
+  const scoringGuideReference = text("scoringGuideReference", 2000);
+  const publicAttribution = text("publicAttribution", 1000);
+  const disabledReason = text("disabledReason", 500);
+  const ageDescription = text("ageDescription", 500, true) as string;
+  const respondentDescription = text("respondentDescription", 500, true) as string;
+  const administrationMethod = text("administrationMethod", 2000, true) as string;
+  const estimatedDuration = text("estimatedDuration", 300, true) as string;
+  const publicLimitations = text("publicLimitations", 2000, true) as string;
 
   const expectedAdult = group === "adults";
   for (const age of ageBands as string[]) {
     const isAdultAge = ["18_24", "25_44", "45_64", "65_plus"].includes(age);
     if (isAdultAge !== expectedAdult) throw fail("age_group_mismatch");
-    if (group === "children" && age === "under_7") throw fail("age_group_mismatch");
+    if (kind === "standardized" && group === "children" && age === "under_7") throw fail("age_group_mismatch");
   }
 
   return {
@@ -394,9 +465,24 @@ function validateInstrument(payload: Record<string, unknown>) {
     scoring_version: scoringVersion,
     title,
     audience_group: group,
+    instrument_kind: kind,
     age_bands: ageBands,
+    translation_status: translationStatus,
+    translation_evidence: translationEvidence,
+    version_evidence: versionEvidence,
+    validation_evidence: validationEvidence,
+    age_fit_evidence: ageFitEvidence,
+    rights_status: rightsStatus,
+    rights_evidence: rightsEvidence,
+    scoring_guide_reference: scoringGuideReference,
+    age_description: ageDescription,
+    respondent_description: respondentDescription,
+    administration_method: administrationMethod,
+    estimated_duration: estimatedDuration,
+    public_limitations: publicLimitations,
+    public_attribution: publicAttribution,
     questions: cleanQuestions,
-    scoring_config: { kind: "sum", questionIds: questionList, minimum, maximum, reverseQuestionIds: reverseIds },
+    scoring_config: cleanScoring,
     source_url: sourceUrl,
     validation_reference: validationReference,
     rights_reference: rightsReference,

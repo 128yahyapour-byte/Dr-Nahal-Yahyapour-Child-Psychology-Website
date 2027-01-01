@@ -14,7 +14,7 @@
     <div class="login-card">
       <img src="apple-touch-icon.png" alt="نشان سایت" width="72" height="72">
       <h1>مدیریت محتوای سایت</h1>
-      <p>برای ویرایش رزومه، خدمات، صفحه‌های آموزشی، مقاله‌ها و اطلاعات تماس، یک توکن دسترسی گیت‌هاب (Fine-grained PAT) با دسترسی <strong>Contents: Read and write</strong> لازم است. توکن فقط در همین مرورگر ذخیره می‌شود.</p>
+      <p>برای ویرایش رزومه، خدمات، صفحه‌های آموزشی، مقاله‌ها و اطلاعات تماس، یک توکن دسترسی گیت‌هاب (Fine-grained PAT) با دسترسی <strong>Contents: Read and write</strong> لازم است. توکن فقط تا پایان نشست همین زبانه در session storage می‌ماند.</p>
       <div class="field">
         <label for="login-repo">مخزن (owner/name)</label>
         <input id="login-repo" type="text" dir="ltr" value="128yahyapour-byte/Dr-Nahal-Yahyapour-Child-Psychology-Website" autocomplete="off">
@@ -223,7 +223,7 @@
           </section>
           <section class="card">
             <h2>فهرست مدارک</h2>
-            <p class="hint">وضعیت تأیید فقط در همین پنل دیده می‌شود و در صفحهٔ عمومی نمایش داده نمی‌شود.</p>
+            <p class="hint">مخزن GitHub عمومی است. وضعیت تأیید و یادداشت داخلی فقط در پیش‌نویس همین مرورگر می‌مانند و نباید به‌عنوان فضای امن یا دائمی استفاده شوند؛ این داده‌ها به مخزن عمومی ارسال نمی‌شوند.</p>
             <div class="rows" id="cred-list"></div>
             <div class="actions">
               <button type="button" class="btn" data-preview="credentials">پیش‌نمایش</button>
@@ -271,6 +271,6 @@
     </div>
   </div>
 
-  <script src="assets/js/admin-content.js?v=1" defer></script>
+  <script src="assets/js/admin-content.js?v=2" defer></script>
 </body>
 </html>
