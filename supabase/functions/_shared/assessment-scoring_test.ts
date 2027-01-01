@@ -120,5 +120,5 @@ Deno.test("instrument activation requires complete evidence and keeps educationa
   assertEquals(isInstrumentApprovalReady(instrument, { ...approvalEvidence, ageFitEvidence: "" }), false, "age-fit evidence is required");
   assertEquals(isInstrumentApprovalReady(instrument, { ...approvalEvidence, translationStatus: "working_unvalidated", rightsConfirmed: false, rightsStatus: "permission_required" }), false, "working translation requires confirmed rights");
   assertEquals(isInstrumentApprovalReady(instrument, { ...approvalEvidence, instrumentKind: "educational_activity" }), false, "educational activities cannot be activated as scored instruments");
-  assertEquals(isScoringReady({ ...instrument, questions: [], scoringConfig: {} }), false, "an unscored activity is never scoring-ready");
+  assertEquals(isScoringReady({ ...instrument, questions: [], scoringConfig: { ...instrument.scoringConfig, questionIds: [] } }), false, "an unscored activity is never scoring-ready");
 });
