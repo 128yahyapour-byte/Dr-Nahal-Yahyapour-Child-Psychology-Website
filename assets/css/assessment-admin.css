@@ -162,13 +162,54 @@ tbody tr:hover { background: #f9faf6; }
 .staff-card { grid-template-columns: minmax(0, 1fr) auto; }
 .staff-card .button { min-height: 40px; padding-inline: .7rem; font-size: .8rem; }
 .form-status { margin-block: 1rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-block-start: 1rem; }
+.share-form { display: grid; grid-template-columns: minmax(0, 220px) auto; align-items: end; gap: .7rem; margin-block-end: .8rem; }
+.share-result { display: grid; gap: .45rem; margin-block: .8rem; padding: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-tint); }
+.share-result label { color: #35473b; font-size: .85rem; font-weight: 750; }
+.share-link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.share-link-row input { width: 100%; min-height: 44px; padding: .45rem .65rem; border: 1px solid #bfcbbf; border-radius: 10px; background: #fff; font-size: .78rem; }
+.share-list { display: grid; gap: .55rem; }
+.share-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .75rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.share-card p { margin: .2rem 0 0; font-size: .8rem; overflow-wrap: anywhere; }
+.share-card .button { min-height: 40px; padding-inline: .75rem; font-size: .8rem; }
+.progress-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.progress-side { position: sticky; inset-block-start: 1rem; }
+.progress-side h3 { margin: 1rem 0 .35rem; font-size: .9rem; }
+.progress-goal-list { display: grid; gap: .4rem; }
+.progress-goal-item { display: grid; gap: .15rem; width: 100%; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: 11px; background: #fff; text-align: start; cursor: pointer; }
+.progress-goal-item span { color: var(--ink); font-size: .84rem; font-weight: 650; }
+.progress-goal-item small { color: var(--muted); font-size: .74rem; }
+.progress-goal-item.is-selected { border-color: var(--green); background: var(--green-soft); }
+.progress-main { display: grid; gap: 1rem; min-width: 0; }
+.progress-chart { min-height: 180px; overflow-x: auto; }
+.progress-chart svg { display: block; width: 100%; min-width: 460px; height: auto; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-line { stroke: var(--green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chart-point { fill: var(--green-dark); stroke: #fff; stroke-width: 2; }
+.chart-axis-label { fill: var(--muted); font-size: 12px; }
+.chart-value { fill: var(--green-dark); font-size: 13px; font-weight: 800; }
+.templates-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.templates-editor { display: grid; gap: 1rem; min-width: 0; }
+.template-group { margin-block-start: 1rem; }
+.template-group h3 { margin: 0 0 .45rem; font-size: .92rem; }
+.template-list { display: grid; gap: .6rem; }
+.template-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .75rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.template-card.is-inactive { opacity: .68; background: var(--surface-tint); }
+.template-card p { margin: .2rem 0 0; font-size: .8rem; }
+.template-card .button { min-height: 40px; padding-inline: .7rem; font-size: .78rem; }
+.template-preview { min-height: 150px; padding: .85rem; border: 1px dashed var(--line); border-radius: 12px; background: var(--paper); }
+.template-preview h3 { margin: 0 0 .25rem; }
+.template-preview ul { margin: .6rem 0 0; padding-inline-start: 1.2rem; color: var(--ink); }
 
 @media (max-width: 1050px) {
   .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .staff-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .templates-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 800px) {
   .app-shell { grid-template-columns: 1fr; }
+  .progress-layout { grid-template-columns: 1fr; }
+  .progress-side { position: static; }
   .sidebar { position: static; height: auto; overflow: visible; gap: .75rem; padding: .8rem; }
   .sidebar-brand { padding-block-end: .7rem; }
   .sidebar-nav { display: flex; gap: .35rem; overflow-x: auto; padding-block-end: .25rem; }
@@ -183,6 +224,8 @@ tbody tr:hover { background: #f9faf6; }
   .field--full { grid-column: auto; }
   .instrument-card { grid-template-columns: 1fr; }
   .instrument-card .button { width: 100%; }
+  .share-form, .share-link-row, .share-card, .template-card { grid-template-columns: 1fr; }
+  .share-card .button, .template-card .button { width: 100%; }
   .sidebar-foot { grid-template-columns: 1fr auto; }
   .sidebar-foot .role-pill { grid-column: 1; grid-row: 2; }
   .sidebar-foot .button { grid-column: 2; grid-row: 1 / span 2; }
@@ -193,7 +236,7 @@ tbody tr:hover { background: #f9faf6; }
 }
 @media print {
   body { background: #fff; color: #000; }
-  .skip-link, .sidebar, .page-header, #admin-status, .view:not(#view-cbt), #cbt-case-summary, #cbt-insufficient, #cbt-builder, #cbt-editor, #cbt-toolbar { display: none !important; }
+  .skip-link, .sidebar, .page-header, #admin-status, .view:not(#view-cbt), #cbt-case-summary, #cbt-insufficient, #cbt-builder, #cbt-editor, #cbt-toolbar, #cbt-share-panel { display: none !important; }
   .app-shell { display: block; min-height: 0; }
   .main { width: auto; max-width: none; padding: 0; }
   #view-cbt { display: block !important; }

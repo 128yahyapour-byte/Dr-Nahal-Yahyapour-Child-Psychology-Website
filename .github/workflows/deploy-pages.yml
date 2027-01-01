@@ -26,7 +26,7 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Check JavaScript syntax
-        run: node --check script.js && node --check assessment-config.js && node --check assessment.js && node --check report.js && node --check assessment-admin.js && node --check assets/js/content.js && node --check assets/js/admin-content.js
+        run: node --check script.js && node --check assessment-config.js && node --check assessment.js && node --check report.js && node --check protocol.js && node --check assessment-admin.js && node --check assets/js/content.js && node --check assets/js/admin-content.js
       - name: Prepare public site without backend source
         run: |
           mkdir -p _site

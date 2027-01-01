@@ -41,6 +41,8 @@
       <nav class="sidebar-nav" id="admin-nav">
         <button type="button" data-view="overview" class="is-active">نمای کلی</button>
         <button type="button" data-view="assessments" data-roles="clinician,administrator" hidden>پرونده‌های ارزیابی</button>
+        <button type="button" data-view="progress" data-roles="clinician" hidden>پیشرفت CBT</button>
+        <button type="button" data-view="templates" data-roles="clinician,administrator" hidden>کتابخانهٔ قالب‌ها</button>
         <button type="button" data-view="bookings" data-roles="intake,administrator" hidden>درخواست‌های رزرو</button>
         <button type="button" data-view="instruments" data-roles="administrator" hidden>ابزارها و نسخه‌ها</button>
         <button type="button" data-view="retention" data-roles="administrator" hidden>نگهداری داده</button>
@@ -69,6 +71,19 @@
         <div class="metrics-grid" id="dashboard-metrics" aria-live="polite">
           <p class="empty-state">در حال دریافت نمای کلی…</p>
         </div>
+        <section class="panel" id="cbt-review-panel" hidden>
+          <div class="panel-heading">
+            <div><h2>بازبینی‌های نزدیک و سررسیدشدهٔ CBT</h2><p>پروتکل‌های تأییدشده‌ای که زمان بازبینی آن‌ها رسیده یا تا هفت روز آینده می‌رسد.</p></div>
+          </div>
+          <p class="field-hint" id="cbt-reminder-email-note"></p>
+          <div class="table-wrap">
+            <table>
+              <caption>حداکثر ۵۰ مورد نزدیک یا سررسیدشده</caption>
+              <thead><tr><th scope="col">پرونده</th><th scope="col">ابزار</th><th scope="col">تاریخ بازبینی</th><th scope="col">وضعیت</th><th scope="col">درمانگر مسئول</th><th scope="col">اقدام</th></tr></thead>
+              <tbody id="cbt-review-list"><tr><td colspan="6" class="table-empty">در حال دریافت…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
         <section class="panel notice-panel">
           <h2>اصل دسترسی حداقلی</h2>
           <p>هر نقش فقط بخش‌های لازم برای کار خود را می‌بیند. پاسخ‌ها و یادداشت‌های تخصصی در API عمومی یا صفحهٔ مدیریت محتوای سایت در دسترس نیستند؛ هر دسترسی کارکنان در گزارش دسترسی ثبت می‌شود.</p>
@@ -144,6 +159,22 @@
               <div class="age-band-grid" id="cbt-long-goals"></div>
             </fieldset>
             <div class="field"><label for="cbt-custom-long">اهداف بلندمدت اختصاصی (اختیاری؛ هر خط یک هدف)</label><textarea id="cbt-custom-long" rows="2" maxlength="2000"></textarea></div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="cbt-homework-template">قالب تمرین خانه از کتابخانه (اختیاری)</label>
+                <select id="cbt-homework-template"><option value="">بدون قالب کتابخانه</option></select>
+                <span class="field-hint">با انتخاب قالب، متن آن در کادر تمرین خانه قرار می‌گیرد و قابل ویرایش است.</span>
+              </div>
+              <div class="field">
+                <label for="cbt-parent-template">قالب آموزش والدین از کتابخانه (اختیاری)</label>
+                <select id="cbt-parent-template"><option value="">بدون قالب کتابخانه</option></select>
+                <span class="field-hint">با انتخاب قالب، متن آن در کادر آموزش والدین قرار می‌گیرد و قابل ویرایش است.</span>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="cbt-builder-homework">تمرین خانه متناسب با سن (هر خط یک مورد)</label><textarea id="cbt-builder-homework" rows="4" maxlength="4000"></textarea><span class="field-hint">اگر خالی بماند، پیش‌فرض متناسب با بازهٔ سنی ساخته می‌شود.</span></div>
+              <div class="field"><label for="cbt-builder-parent">آموزش والدین (هر خط یک مورد)</label><textarea id="cbt-builder-parent" rows="4" maxlength="4000"></textarea><span class="field-hint">اگر خالی بماند، پیش‌فرض متناسب با بازهٔ سنی ساخته می‌شود.</span></div>
+            </div>
             <div class="field"><label for="cbt-review-date">زمان بازبینی</label><input id="cbt-review-date" type="date" required></div>
             <p class="status form-status" id="cbt-builder-status" role="status" aria-live="polite" hidden></p>
             <div class="actions"><button class="button button--primary" type="submit">ساخت پیش‌نویس</button></div>
@@ -180,9 +211,112 @@
 
         <div class="actions cbt-toolbar" id="cbt-toolbar" hidden>
           <button class="button button--primary" id="cbt-print" type="button">چاپ نسخهٔ تأییدشده</button>
+          <button class="button button--secondary" id="cbt-open-progress" type="button">پیگیری پیشرفت این پرونده</button>
         </div>
 
         <article class="panel cbt-printable" id="cbt-printable" hidden aria-labelledby="cbt-print-title"></article>
+
+        <section class="panel" id="cbt-share-panel" hidden>
+          <div class="panel-heading">
+            <div><h2>اشتراک زمان‌دار با مراجع</h2><p>فقط نسخهٔ تأییدشده و بدون یادداشت داخلی از طریق پیوند امن و زمان‌دار نمایش داده می‌شود؛ هر بازکردن پیوند در گزارش دسترسی ثبت می‌شود.</p></div>
+          </div>
+          <p class="field-hint" id="cbt-share-session-expiry"></p>
+          <form id="cbt-share-form" class="share-form">
+            <div class="field"><label for="cbt-share-days">مدت اعتبار پیوند (روز)</label><input id="cbt-share-days" type="number" min="1" max="30" step="1" value="7" required></div>
+            <button class="button button--primary" type="submit">ساخت پیوند زمان‌دار</button>
+          </form>
+          <div id="cbt-share-result" class="share-result" hidden>
+            <label for="cbt-share-link">پیوند اشتراک (فقط همین یک بار نمایش داده می‌شود)</label>
+            <div class="share-link-row">
+              <input id="cbt-share-link" type="text" dir="ltr" readonly>
+              <button class="button button--secondary" id="cbt-share-copy" type="button">رونوشت</button>
+            </div>
+            <p class="field-hint" id="cbt-share-result-note"></p>
+          </div>
+          <p class="status form-status" id="cbt-share-status" role="status" aria-live="polite" hidden></p>
+          <h3>پیوندهای ثبت‌شده</h3>
+          <div class="share-list" id="cbt-share-list"></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-progress" hidden aria-labelledby="view-title">
+        <section class="panel">
+          <div class="panel-heading">
+            <div><h2>پیگیری پیشرفت اهداف CBT</h2><p>ثبت جلسه‌به‌جلسهٔ امتیاز خودگزارشی اهداف، وضعیت تمرین خانه و یادداشت کوتاه؛ این خلاصه فقط برای درمانگر است.</p></div>
+            <button class="button button--secondary" id="progress-refresh" type="button">تازه‌سازی</button>
+          </div>
+          <div class="field"><label for="progress-case-select">پروندهٔ دارای پروتکل تأییدشده</label><select id="progress-case-select"><option value="">در حال دریافت…</option></select></div>
+          <p class="field-hint" id="progress-case-meta"></p>
+          <p class="status form-status" id="progress-status" role="status" aria-live="polite" hidden></p>
+        </section>
+        <section class="panel" id="progress-entry-panel" hidden>
+          <div class="panel-heading"><div><h2>ثبت جلسهٔ تازه</h2><p>امتیاز خودگزارشی هدف را از ۰ تا ۱۰ و وضعیت انجام تمرین خانه را ثبت کنید.</p></div></div>
+          <form id="progress-form">
+            <div class="form-grid">
+              <div class="field"><label for="progress-date">تاریخ جلسه</label><input id="progress-date" type="date" required></div>
+              <div class="field"><label for="progress-goal">هدف</label><select id="progress-goal" required></select></div>
+              <div class="field"><label for="progress-score">امتیاز خودگزارشی هدف (۰ تا ۱۰)</label><input id="progress-score" type="number" min="0" max="10" step="1" required></div>
+              <div class="field"><label for="progress-homework">وضعیت تمرین خانه</label><select id="progress-homework" required><option value="done">انجام شد</option><option value="partial">تا حدی انجام شد</option><option value="not_done">انجام نشد</option></select></div>
+              <div class="field field--full"><label for="progress-note">یادداشت کوتاه پیشرفت (اختیاری)</label><textarea id="progress-note" rows="2" maxlength="1000"></textarea></div>
+            </div>
+            <div class="actions"><button class="button button--primary" type="submit">ثبت پیشرفت</button></div>
+          </form>
+        </section>
+        <div class="progress-layout" id="progress-layout" hidden>
+          <aside class="panel progress-side" aria-label="اهداف و زمان بازبینی">
+            <h2>اهداف</h2>
+            <p class="field-hint" id="progress-review-date"></p>
+            <div id="progress-goal-list" class="progress-goal-list"></div>
+          </aside>
+          <section class="progress-main">
+            <section class="panel">
+              <div class="panel-heading"><div><h2>روند امتیاز هدف</h2><p id="progress-chart-caption">—</p></div></div>
+              <div id="progress-chart" class="progress-chart"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><div><h2>ثبت‌های هدف</h2><p>جدول تاریخ، امتیاز، وضعیت تمرین خانه و یادداشت.</p></div></div>
+              <div class="table-wrap">
+                <table>
+                  <caption>ثبت‌های پیشرفت هدف انتخاب‌شده</caption>
+                  <thead><tr><th scope="col">تاریخ</th><th scope="col">امتیاز</th><th scope="col">وضعیت تمرین خانه</th><th scope="col">یادداشت</th><th scope="col">اقدام</th></tr></thead>
+                  <tbody id="progress-table"><tr><td colspan="5" class="table-empty">در حال دریافت…</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-templates" hidden aria-labelledby="view-title">
+        <div class="templates-layout">
+          <section class="panel">
+            <div class="panel-heading">
+              <div><h2>قالب‌های کتابخانه</h2><p>قالب‌های غیرفعال برای پیش‌نویس‌های تازه پیشنهاد نمی‌شوند؛ متن پروتکل‌های قبلی دست‌نخورده می‌ماند.</p></div>
+              <button class="button button--primary" id="template-new" type="button">قالب تازه</button>
+            </div>
+            <div id="template-list" class="template-list"></div>
+          </section>
+          <div class="templates-editor">
+            <section class="panel">
+              <div class="panel-heading"><div><h2 id="template-form-title">قالب تازه</h2><p>متن قالب برای تمرین خانه یا آموزش والدین بر اساس گروه هدف نگهداری می‌شود.</p></div></div>
+              <form id="template-form">
+                <input id="template-id" type="hidden">
+                <div class="form-grid">
+                  <div class="field"><label for="template-kind">نوع</label><select id="template-kind" required><option value="homework">تمرین خانه</option><option value="parent_training">آموزش والدین</option></select></div>
+                  <div class="field"><label for="template-group">گروه هدف</label><select id="template-group" required><option value="child">کودک</option><option value="adolescent">نوجوان</option><option value="parent">والدین</option><option value="adult">بزرگسال</option></select></div>
+                </div>
+                <div class="field"><label for="template-title">عنوان قالب</label><input id="template-title" type="text" maxlength="200" required></div>
+                <div class="field"><label for="template-body">متن قالب (هر خط یک مورد، حداکثر ۲۰ خط)</label><textarea id="template-body" rows="7" maxlength="4000" required></textarea></div>
+                <p class="status form-status" id="template-status" role="status" aria-live="polite" hidden></p>
+                <div class="actions"><button class="button button--primary" type="submit">ذخیرهٔ قالب</button><button class="button button--secondary" id="template-reset" type="button">پاک‌کردن فرم</button></div>
+              </form>
+            </section>
+            <section class="panel">
+              <h2>پیش‌نمایش</h2>
+              <div id="template-preview" class="template-preview"><p class="empty-state">برای دیدن پیش‌نمایش، عنوان و متن قالب را وارد کنید.</p></div>
+            </section>
+          </div>
+        </div>
       </section>
 
       <section class="view" id="view-bookings" hidden aria-labelledby="view-title">
@@ -269,6 +403,6 @@
   </div>
 
   <script src="assessment-config.js" defer></script>
-  <script src="assessment-admin.js?v=8" defer></script>
+  <script src="assessment-admin.js?v=9" defer></script>
 </body>
 </html>

@@ -240,6 +240,19 @@ async function hashReportToken(token: unknown): Promise<string> {
   return toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token.toLowerCase())));
 }
 
+async function hashProtocolToken(token: unknown): Promise<string> {
+  if (typeof token !== "string" || !/^[a-fA-F0-9]{64}$/.test(token)) throw fail("protocol_unavailable", 404);
+  return toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token.toLowerCase())));
+}
+
+function protocolText(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function protocolList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0) : [];
+}
+
 function emailDeliveryActive(): boolean {
   return EMAIL_DELIVERY_ENABLED && Boolean(EMAIL_API_KEY.trim() && EMAIL_FROM.trim() && EMAIL_API_URL);
 }
@@ -674,6 +687,104 @@ async function handleAction(payload: Record<string, unknown>, origin: string): P
       body: JSON.stringify({ email_consent: true, email_consented_at: nowIso, report_emailed_at: nowIso }),
     });
     return json(origin, { sent: true, alreadySent: false, emailedAt: nowIso });
+  }
+
+  if (action === "protocol") {
+    const tokenHash = await hashProtocolToken(payload.token);
+    const shareRows = await database(
+      `assessment_cbt_protocol_shares?select=id,protocol_id,expires_at,revoked_at,created_at&token_hash=eq.${tokenHash}&limit=1`,
+    ) as Array<{ id: string; protocol_id: string; expires_at: string; revoked_at: string | null }>;
+    const share = shareRows[0];
+    if (!share) throw fail("protocol_unavailable", 404);
+    const logAccess = async (outcome: "allowed" | "denied") => {
+      try {
+        await database("assessment_access_events", {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            actor_user_id: null,
+            actor_role: null,
+            action: "protocol.public_view",
+            target_type: "cbt_protocol_share",
+            target_id: share.id,
+            outcome,
+          }),
+        });
+      } catch {
+        // A denied attempt still stays unavailable if the audit insert cannot be stored.
+        if (outcome === "allowed") throw fail("storage_request_failed", 503);
+      }
+    };
+    const nowMs = Date.now();
+    if (share.revoked_at || new Date(share.expires_at).getTime() <= nowMs) {
+      await logAccess("denied");
+      throw fail("protocol_unavailable", 404);
+    }
+    const protocolRows = await database(
+      `assessment_cbt_protocols?select=id,assessment_session_id,status,content,approved_at,review_due_date&id=eq.${share.protocol_id}&limit=1`,
+    ) as Array<{
+      id: string;
+      assessment_session_id: string;
+      status: string;
+      content: Record<string, unknown> | null;
+      approved_at: string | null;
+      review_due_date: string;
+    }>;
+    const protocol = protocolRows[0];
+    if (!protocol || protocol.status !== "approved" || !protocol.approved_at) {
+      await logAccess("denied");
+      throw fail("protocol_unavailable", 404);
+    }
+    const sessionRows = await database(
+      `assessment_sessions?select=id,assessment_code,instrument_version,scoring_version,status,expires_at&id=eq.${protocol.assessment_session_id}&limit=1`,
+    ) as Array<{
+      id: string;
+      assessment_code: string;
+      instrument_version: string;
+      scoring_version: string;
+      status: string;
+      expires_at: string;
+    }>;
+    const session = sessionRows[0];
+    if (!session || session.status !== "completed" || new Date(session.expires_at).getTime() <= nowMs) {
+      await logAccess("denied");
+      throw fail("protocol_unavailable", 404);
+    }
+    let instrumentTitle = session.assessment_code;
+    try {
+      const instrumentParams = new URLSearchParams({
+        select: "title",
+        assessment_code: `eq.${session.assessment_code}`,
+        instrument_version: `eq.${session.instrument_version}`,
+        scoring_version: `eq.${session.scoring_version}`,
+        limit: "1",
+      });
+      const instrumentRows = await database(`assessment_instruments?${instrumentParams}`) as Array<{ title?: string }>;
+      if (typeof instrumentRows[0]?.title === "string" && instrumentRows[0].title) instrumentTitle = instrumentRows[0].title;
+    } catch {
+      // The assessment code remains a safe fallback label when the title cannot be loaded.
+    }
+    await logAccess("allowed");
+    const content = protocol.content && typeof protocol.content === "object" && !Array.isArray(protocol.content)
+      ? protocol.content
+      : {};
+    return json(origin, {
+      protocol: {
+        title: protocolText(content.title) || "پروتکل مداخلهٔ شناختی–رفتاری (CBT)",
+        instrumentTitle,
+        approvedAt: protocol.approved_at,
+        reviewDate: protocol.review_due_date,
+        assessmentSummary: protocolText(content.assessmentSummary),
+        shortTermGoals: protocolList(content.shortTermGoals),
+        longTermGoals: protocolList(content.longTermGoals),
+        techniques: protocolList(content.techniques),
+        homework: protocolList(content.homework),
+        parentTraining: protocolList(content.parentTraining),
+        progressIndicators: protocolList(content.progressIndicators),
+        reviewTiming: protocolText(content.reviewTiming),
+        expiresAt: share.expires_at,
+      },
+    });
   }
 
   if (action === "delete") {

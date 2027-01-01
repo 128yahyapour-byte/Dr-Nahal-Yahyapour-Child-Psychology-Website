@@ -41,6 +41,37 @@ type CbtProtocolRow = {
   updated_at: string;
 };
 type CbtGoalOption = { code: string; label: string };
+type CbtShareRow = {
+  id: string;
+  protocol_id: string;
+  expires_at: string;
+  revoked_at: string | null;
+  created_at: string;
+};
+type CbtProgressRow = {
+  id: string;
+  protocol_id: string;
+  goal_key: string;
+  goal_label: string;
+  recorded_on: string;
+  score: number;
+  homework_status: string;
+  note: string | null;
+  created_by: string;
+  created_at: string;
+};
+type CbtTemplateRow = {
+  id: string;
+  kind: string;
+  target_group: string;
+  title: string;
+  body: string;
+  is_active: boolean;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+};
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -53,6 +84,15 @@ const ALLOWED_ORIGINS = new Set(
 );
 const ROLE_VALUES = new Set<Role>(["intake", "clinician", "administrator"]);
 const AGE_BANDS = new Set(["under_7", "7_11", "12_17", "18_24", "25_44", "45_64", "65_plus"]);
+const TEMPLATE_KINDS = new Set(["homework", "parent_training"]);
+const TEMPLATE_GROUPS = new Set(["child", "adolescent", "parent", "adult"]);
+const PROGRESS_HOMEWORK_STATUSES = new Set(["done", "partial", "not_done"]);
+const REVIEW_WINDOW_DAYS = 7;
+const EMAIL_DELIVERY_ENABLED = (Deno.env.get("EMAIL_DELIVERY_ENABLED") || "").trim().toLowerCase() === "true";
+const EMAIL_API_KEY = Deno.env.get("RESEND_API_KEY") || "";
+const EMAIL_FROM = Deno.env.get("EMAIL_FROM") || "";
+const EMAIL_API_URL = (Deno.env.get("EMAIL_API_URL") || "https://api.resend.com/emails").trim();
+const STAFF_APP_URL = (Deno.env.get("ASSESSMENT_APP_URL") || "https://drnahaly.ir/assessment-admin.html").trim();
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REPORT_ID_PATTERN = /^[a-f0-9]{32}$/;
 const CBT_TITLE = "پیش‌نویس پروتکل مداخلهٔ شناختی–رفتاری (CBT)";
@@ -153,6 +193,8 @@ async function database(path: string, init: RequestInit = {}): Promise<unknown> 
     if (message.includes("instrument_approval_requirements_missing")) throw fail("instrument_approval_requirements_missing", 409);
     if (message.includes("assessment_instruments") && (message.includes("duplicate key") || message.includes('"code":"23505"'))) throw fail("instrument_version_exists", 409);
     if (message.includes("assessment_cbt_protocols") && (message.includes("duplicate key") || message.includes('"code":"23505"'))) throw fail("protocol_conflict", 409);
+    if (message.includes("assessment_cbt_progress") && (message.includes("duplicate key") || message.includes('"code":"23505"'))) throw fail("progress_conflict", 409);
+    if (message.includes("assessment_cbt_protocol_shares") && (message.includes("duplicate key") || message.includes('"code":"23505"'))) throw fail("share_conflict", 409);
     if (message.includes("at_least_one_active_administrator_required")) throw fail("last_administrator_required", 409);
     if (message.includes("retention_policy_out_of_range")) throw fail("retention_policy_out_of_range", 400);
     if (message.includes("instrument_not_found")) throw fail("instrument_not_found", 404);
@@ -526,12 +568,224 @@ function mapCbtProtocol(row: CbtProtocolRow) {
     status: row.status,
     content: row.content,
     reviewDate: row.review_due_date,
+    sourceScoringVersion: row.source_scoring_version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     approvedAt: row.approved_at,
     rejectedAt: row.rejected_at,
     rejectionReason: row.rejection_reason,
   };
+}
+
+function createCbtShareToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashCbtShareToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function mapCbtShare(row: CbtShareRow) {
+  return {
+    id: row.id,
+    expiresAt: row.expires_at,
+    revokedAt: row.revoked_at,
+    createdAt: row.created_at,
+    status: row.revoked_at ? "revoked" : new Date(row.expires_at).getTime() <= Date.now() ? "expired" : "active",
+  };
+}
+
+async function loadCbtShares(protocolId: string) {
+  const params = new URLSearchParams({
+    select: "id,protocol_id,expires_at,revoked_at,created_at",
+    protocol_id: `eq.${protocolId}`,
+    order: "created_at.desc",
+    limit: "50",
+  });
+  return rows<CbtShareRow>(await database(`assessment_cbt_protocol_shares?${params}`));
+}
+
+function mapCbtProgress(row: CbtProgressRow) {
+  return {
+    id: row.id,
+    goalKey: row.goal_key,
+    goalLabel: row.goal_label,
+    recordedOn: row.recorded_on,
+    score: row.score,
+    homeworkStatus: row.homework_status,
+    note: row.note,
+    createdAt: row.created_at,
+  };
+}
+
+function mapCbtTemplate(row: CbtTemplateRow) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    targetGroup: row.target_group,
+    title: row.title,
+    body: row.body,
+    isActive: row.is_active,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function cbtTargetGroup(kind: "homework" | "parent_training", ageBand: unknown): string {
+  const isMinor = ["under_7", "7_11", "12_17"].includes(String(ageBand));
+  if (kind === "parent_training") return isMinor ? "parent" : "adult";
+  if (ageBand === "under_7" || ageBand === "7_11") return "child";
+  if (ageBand === "12_17") return "adolescent";
+  return "adult";
+}
+
+function readCbtList(value: unknown, maxItems: number, maxChars: number): string[] {
+  if (value === undefined || value === null) return [];
+  const rawItems = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/\r?\n/)
+      : null;
+  if (!rawItems) throw fail("invalid_cbt_input");
+  const items = rawItems.map((item) => {
+    if (typeof item !== "string") throw fail("invalid_cbt_input");
+    return item.trim();
+  }).filter(Boolean);
+  if (items.length > maxItems || items.some((item) => item.length > maxChars)) throw fail("invalid_cbt_input");
+  return items;
+}
+
+function cbtGoalsFromProtocol(protocol: CbtProtocolRow) {
+  const content = protocol.content && typeof protocol.content === "object" && !Array.isArray(protocol.content)
+    ? protocol.content as Record<string, unknown>
+    : {};
+  const extract = (key: string) => (Array.isArray(content[key]) ? content[key] as unknown[] : [])
+    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    .map((item) => item.trim());
+  return [
+    ...extract("shortTermGoals").map((label, index) => ({ goalKey: `short:${index}`, goalLabel: label, kind: "short" })),
+    ...extract("longTermGoals").map((label, index) => ({ goalKey: `long:${index}`, goalLabel: label, kind: "long" })),
+  ];
+}
+
+function emailDeliveryActive(): boolean {
+  return EMAIL_DELIVERY_ENABLED && Boolean(EMAIL_API_KEY.trim() && EMAIL_FROM.trim() && EMAIL_API_URL);
+}
+
+async function sendEmail(to: string, subject: string, text: string): Promise<void> {
+  if (!emailDeliveryActive()) throw fail("email_delivery_not_active", 503);
+  let response: Response;
+  try {
+    response = await fetch(EMAIL_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${EMAIL_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, text }),
+    });
+  } catch {
+    throw fail("email_delivery_failed", 502);
+  }
+  if (!response.ok) throw fail("email_delivery_failed", 502);
+}
+
+async function authUserEmail(userId: string): Promise<string | null> {
+  if (!UUID_PATTERN.test(userId)) return null;
+  try {
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+      headers: serviceHeaders(),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const data = await response.json().catch(() => null) as { email?: unknown } | null;
+    return typeof data?.email === "string" ? data.email.toLowerCase().trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function instrumentTitleMapForSessions(sessions: Array<Record<string, unknown>>) {
+  const codes = Array.from(new Set(
+    sessions
+      .map((session) => typeof session.assessment_code === "string" ? session.assessment_code : "")
+      .filter((code) => /^[a-z0-9][a-z0-9_-]{1,63}$/.test(code)),
+  ));
+  const titleMap = new Map<string, string>();
+  if (!codes.length) return titleMap;
+  const params = new URLSearchParams({
+    select: "assessment_code,instrument_version,scoring_version,title",
+    assessment_code: `in.(${codes.join(",")})`,
+    limit: "200",
+  });
+  const instruments = rows<Record<string, unknown>>(await database(`assessment_instruments?${params}`));
+  instruments.forEach((item) => {
+    titleMap.set(
+      `${item.assessment_code}|${item.instrument_version}|${item.scoring_version}`,
+      typeof item.title === "string" ? item.title : String(item.assessment_code),
+    );
+  });
+  return titleMap;
+}
+
+async function loadCbtReviewReminders() {
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const today = nowIso.slice(0, 10);
+  const soon = new Date(now.getTime() + REVIEW_WINDOW_DAYS * 86400000).toISOString().slice(0, 10);
+  const params = new URLSearchParams({
+    select: "id,assessment_session_id,review_due_date,approved_by,approved_at",
+    status: "eq.approved",
+    review_due_date: `lte.${soon}`,
+    order: "review_due_date.asc,updated_at.desc",
+    limit: "50",
+  });
+  const protocols = rows<Record<string, unknown>>(await database(`assessment_cbt_protocols?${params}`));
+  if (!protocols.length) return [];
+  const sessionIds = protocols
+    .map((protocol) => typeof protocol.assessment_session_id === "string" ? protocol.assessment_session_id : "")
+    .filter((id) => UUID_PATTERN.test(id));
+  if (!sessionIds.length) return [];
+  const sessionParams = new URLSearchParams({
+    select: "id,report_id,assessment_code,instrument_version,scoring_version,expires_at,status",
+    id: `in.(${sessionIds.join(",")})`,
+    expires_at: `gt.${nowIso}`,
+    limit: "100",
+  });
+  const sessions = rows<Record<string, unknown>>(await database(`assessment_sessions?${sessionParams}`));
+  const sessionMap = new Map<string, Record<string, unknown>>();
+  sessions.forEach((session) => sessionMap.set(String(session.id), session));
+  const titleMap = await instrumentTitleMapForSessions(sessions);
+  const emailCache = new Map<string, string | null>();
+  const userIds = Array.from(new Set(
+    protocols
+      .map((protocol) => typeof protocol.approved_by === "string" ? protocol.approved_by : "")
+      .filter((id) => UUID_PATTERN.test(id)),
+  ));
+  await Promise.all(userIds.map(async (id) => {
+    emailCache.set(id, await authUserEmail(id));
+  }));
+  const items: Array<Record<string, unknown>> = [];
+  for (const protocol of protocols) {
+    const session = sessionMap.get(String(protocol.assessment_session_id));
+    if (!session) continue;
+    const reviewDate = String(protocol.review_due_date || "");
+    const daysUntil = Math.round((Date.parse(`${reviewDate}T00:00:00.000Z`) - Date.parse(`${today}T00:00:00.000Z`)) / 86400000);
+    items.push({
+      protocolId: protocol.id,
+      sessionId: session.id,
+      reportId: session.report_id || null,
+      instrumentTitle: titleMap.get(`${session.assessment_code}|${session.instrument_version}|${session.scoring_version}`) || session.assessment_code,
+      reviewDate,
+      daysUntil: Number.isFinite(daysUntil) ? daysUntil : 0,
+      status: daysUntil < 0 ? "overdue" : "due_soon",
+      approvedAt: protocol.approved_at,
+      responsibleEmail: typeof protocol.approved_by === "string" ? emailCache.get(protocol.approved_by) || null : null,
+    });
+  }
+  return items;
 }
 
 async function handleAction(payload: Record<string, unknown>, user: AdminUser): Promise<Record<string, unknown>> {
@@ -552,11 +806,16 @@ async function handleAction(payload: Record<string, unknown>, user: AdminUser): 
       return { metrics: [{ label: "درخواست‌های تازه", value: newBookings }, { label: "درخواست‌های فعال", value: allBookings }] };
     }
     if (user.role === "clinician") {
-      const [allCases, completed] = await Promise.all([
+      const [allCases, completed, reviews] = await Promise.all([
         countRows("assessment_sessions?select=id&expires_at=gt." + encodeURIComponent(new Date().toISOString())),
         countRows("assessment_sessions?select=id&status=eq.completed&expires_at=gt." + encodeURIComponent(new Date().toISOString())),
+        loadCbtReviewReminders(),
       ]);
-      return { metrics: [{ label: "ارزیابی‌های قابل مشاهده", value: allCases }, { label: "تکمیل‌شده", value: completed }] };
+      return {
+        metrics: [{ label: "ارزیابی‌های قابل مشاهده", value: allCases }, { label: "تکمیل‌شده", value: completed }],
+        reviews,
+        reminderEmailActive: emailDeliveryActive(),
+      };
     }
     const [newBookings, activeInstruments, staffCount] = await Promise.all([
       countRows("assessment_booking_requests?select=id&status=eq.new&expires_at=gt." + encodeURIComponent(new Date().toISOString())),
@@ -833,6 +1092,24 @@ async function handleAction(payload: Record<string, unknown>, user: AdminUser): 
     if (!loaded) throw fail("assessment_not_found", 404);
     const { session, instrumentTitle } = loaded;
     const protocol = await loadCbtProtocol(sessionId);
+    const homeworkGroup = cbtTargetGroup("homework", session.age_band);
+    const parentGroup = cbtTargetGroup("parent_training", session.age_band);
+    const allTemplates = rows<CbtTemplateRow>(await database(
+      "assessment_cbt_templates?select=*&is_active=eq.true&order=kind.asc,target_group.asc,title.asc&limit=200",
+    ));
+    const templates = allTemplates
+      .filter((template) =>
+        (template.kind === "homework" && template.target_group === homeworkGroup) ||
+        (template.kind === "parent_training" && template.target_group === parentGroup)
+      )
+      .map((template) => ({
+        id: template.id,
+        kind: template.kind,
+        targetGroup: template.target_group,
+        title: template.title,
+        body: template.body,
+      }));
+    const shares = protocol ? await loadCbtShares(protocol.id) : [];
     return {
       session: {
         id: session.id,
@@ -849,7 +1126,14 @@ async function handleAction(payload: Record<string, unknown>, user: AdminUser): 
         expiresAt: session.expires_at,
       },
       protocol: protocol ? mapCbtProtocol(protocol) : null,
+      shares: shares.map(mapCbtShare),
       meta: cbtMeta(),
+      defaults: {
+        homework: cbtHomeworkForAge(session.age_band),
+        parentTraining: cbtParentTrainingForAge(session.age_band),
+      },
+      templateGroups: { homework: homeworkGroup, parentTraining: parentGroup },
+      templates,
     };
   }
 
@@ -862,6 +1146,8 @@ async function handleAction(payload: Record<string, unknown>, user: AdminUser): 
     const { session, instrumentTitle } = loaded;
 
     const clinicalNotes = readCbtText(payload.clinicalNotes, 6000);
+    const homeworkInput = readCbtList(payload.homework, 20, 400);
+    const parentTrainingInput = readCbtList(payload.parentTraining, 20, 400);
     const shortCodes = readCbtGoalCodes(payload.shortTermGoalCodes, CBT_SHORT_GOALS);
     const longCodes = readCbtGoalCodes(payload.longTermGoalCodes, CBT_LONG_GOALS);
     const shortCustom = readCbtGoalList(payload.customShortTermGoals);
@@ -927,8 +1213,8 @@ async function handleAction(payload: Record<string, unknown>, user: AdminUser): 
       shortTermGoals: shortGoals,
       longTermGoals: longGoals,
       techniques,
-      homework: cbtHomeworkForAge(session.age_band),
-      parentTraining: cbtParentTrainingForAge(session.age_band),
+      homework: homeworkInput.length ? homeworkInput : cbtHomeworkForAge(session.age_band),
+      parentTraining: parentTrainingInput.length ? parentTrainingInput : cbtParentTrainingForAge(session.age_band),
       progressIndicators: [...CBT_PROGRESS_INDICATORS],
       reviewTiming,
       reviewDate,
@@ -1052,6 +1338,307 @@ async function handleAction(payload: Record<string, unknown>, user: AdminUser): 
     }));
     if (!updated[0]) throw fail("storage_request_failed", 503);
     return { protocol: mapCbtProtocol(updated[0]) };
+  }
+
+  if (action === "cbt.share.create") {
+    const sessionId = typeof payload.sessionId === "string" ? payload.sessionId.trim() : "";
+    if (!UUID_PATTERN.test(sessionId)) throw fail("invalid_assessment_id");
+    const days = Number(payload.expiresInDays);
+    if (!Number.isInteger(days) || days < 1 || days > 30) throw fail("invalid_share_expiry");
+    await requireRoles(user, ["clinician"], "cbt.share.create", "assessment", sessionId);
+    const loaded = await loadCbtSession(sessionId);
+    if (!loaded) throw fail("assessment_not_found", 404);
+    const protocol = await loadCbtProtocol(sessionId);
+    if (!protocol) throw fail("protocol_not_found", 404);
+    if (protocol.status !== "approved") throw fail("protocol_not_approved", 409);
+    const now = new Date();
+    const sessionExpiry = new Date(String(loaded.session.expires_at));
+    const requested = new Date(now.getTime() + days * 86400000);
+    const expiresAt = new Date(Math.min(requested.getTime(), sessionExpiry.getTime()));
+    if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= now.getTime()) throw fail("assessment_not_found", 404);
+    const token = createCbtShareToken();
+    const tokenHash = await hashCbtShareToken(token);
+    const created = rows<CbtShareRow>(await database(
+      "assessment_cbt_protocol_shares?select=id,protocol_id,expires_at,revoked_at,created_at",
+      {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          protocol_id: protocol.id,
+          token_hash: tokenHash,
+          expires_at: expiresAt.toISOString(),
+          created_by: user.id,
+        }),
+      },
+    ));
+    if (!created[0]) throw fail("storage_request_failed", 503);
+    return { share: mapCbtShare(created[0]), token };
+  }
+
+  if (action === "cbt.share.revoke") {
+    const sessionId = typeof payload.sessionId === "string" ? payload.sessionId.trim() : "";
+    const shareId = typeof payload.shareId === "string" ? payload.shareId.trim() : "";
+    if (!UUID_PATTERN.test(sessionId) || !UUID_PATTERN.test(shareId)) throw fail("invalid_share");
+    await requireRoles(user, ["clinician"], "cbt.share.revoke", "assessment", sessionId);
+    const protocol = await loadCbtProtocol(sessionId);
+    if (!protocol) throw fail("protocol_not_found", 404);
+    const updated = rows<CbtShareRow>(await database(
+      `assessment_cbt_protocol_shares?id=eq.${shareId}&protocol_id=eq.${protocol.id}&revoked_at=is.null&select=id,protocol_id,expires_at,revoked_at,created_at`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ revoked_at: new Date().toISOString() }),
+      },
+    ));
+    if (updated[0]) return { share: mapCbtShare(updated[0]) };
+    const existing = rows<CbtShareRow>(await database(
+      `assessment_cbt_protocol_shares?id=eq.${shareId}&protocol_id=eq.${protocol.id}&select=id,protocol_id,expires_at,revoked_at,created_at&limit=1`,
+    ))[0];
+    if (!existing) throw fail("share_not_found", 404);
+    return { share: mapCbtShare(existing) };
+  }
+
+  if (action === "cbt.progress.cases") {
+    await requireRoles(user, ["clinician"], "cbt.progress.cases", "assessment");
+    const nowIso = new Date().toISOString();
+    const params = new URLSearchParams({
+      select: "id,assessment_session_id,review_due_date,approved_at",
+      status: "eq.approved",
+      order: "updated_at.desc",
+      limit: "100",
+    });
+    const protocols = rows<CbtProtocolRow>(await database(`assessment_cbt_protocols?${params}`));
+    if (!protocols.length) return { cases: [] };
+    const sessionIds = protocols.map((protocol) => protocol.assessment_session_id).filter((id) => UUID_PATTERN.test(id));
+    if (!sessionIds.length) return { cases: [] };
+    const sessions = rows<Record<string, unknown>>(await database(
+      `assessment_sessions?${new URLSearchParams({
+        select: "id,report_id,assessment_code,instrument_version,scoring_version,audience_group,age_band,status,expires_at",
+        id: `in.(${sessionIds.join(",")})`,
+        expires_at: `gt.${nowIso}`,
+        limit: "100",
+      })}`,
+    ));
+    const sessionMap = new Map<string, Record<string, unknown>>();
+    sessions.forEach((session) => sessionMap.set(String(session.id), session));
+    const titleMap = await instrumentTitleMapForSessions(sessions);
+    const cases: Array<Record<string, unknown>> = [];
+    for (const protocol of protocols) {
+      const session = sessionMap.get(protocol.assessment_session_id);
+      if (!session || session.status !== "completed") continue;
+      cases.push({
+        protocolId: protocol.id,
+        sessionId: session.id,
+        reportId: session.report_id || null,
+        instrumentTitle: titleMap.get(`${session.assessment_code}|${session.instrument_version}|${session.scoring_version}`) || session.assessment_code,
+        assessmentCode: session.assessment_code,
+        group: session.audience_group,
+        ageBand: session.age_band,
+        reviewDate: protocol.review_due_date,
+        approvedAt: protocol.approved_at,
+      });
+    }
+    return { cases };
+  }
+
+  if (action === "cbt.progress.list") {
+    const sessionId = typeof payload.sessionId === "string" ? payload.sessionId.trim() : "";
+    if (!UUID_PATTERN.test(sessionId)) throw fail("invalid_assessment_id");
+    await requireRoles(user, ["clinician"], "cbt.progress.view", "assessment", sessionId);
+    const loaded = await loadCbtSession(sessionId);
+    if (!loaded) throw fail("assessment_not_found", 404);
+    const protocol = await loadCbtProtocol(sessionId);
+    if (!protocol) throw fail("protocol_not_found", 404);
+    if (protocol.status !== "approved") throw fail("protocol_not_approved", 409);
+    const goals = cbtGoalsFromProtocol(protocol);
+    const entryParams = new URLSearchParams({
+      select: "id,protocol_id,goal_key,goal_label,recorded_on,score,homework_status,note,created_by,created_at",
+      protocol_id: `eq.${protocol.id}`,
+      order: "recorded_on.asc,created_at.asc",
+      limit: "500",
+    });
+    const entries = rows<CbtProgressRow>(await database(`assessment_cbt_progress?${entryParams}`)).map(mapCbtProgress);
+    return {
+      case: {
+        protocolId: protocol.id,
+        sessionId: loaded.session.id,
+        reportId: loaded.session.report_id || null,
+        instrumentTitle: loaded.instrumentTitle,
+        assessmentCode: loaded.session.assessment_code,
+        group: loaded.session.audience_group,
+        ageBand: loaded.session.age_band,
+        reviewDate: protocol.review_due_date,
+        approvedAt: protocol.approved_at,
+      },
+      goals,
+      entries,
+    };
+  }
+
+  if (action === "cbt.progress.add") {
+    const sessionId = typeof payload.sessionId === "string" ? payload.sessionId.trim() : "";
+    if (!UUID_PATTERN.test(sessionId)) throw fail("invalid_assessment_id");
+    const goalKey = typeof payload.goalKey === "string" ? payload.goalKey.trim() : "";
+    const recordedOn = validDate(payload.recordedOn);
+    const score = Number(payload.score);
+    const homeworkStatus = typeof payload.homeworkStatus === "string" ? payload.homeworkStatus : "";
+    const note = typeof payload.note === "string" ? payload.note.trim() : "";
+    if (!recordedOn || recordedOn > new Date().toISOString().slice(0, 10)) throw fail("invalid_progress_entry");
+    if (!Number.isInteger(score) || score < 0 || score > 10) throw fail("invalid_progress_entry");
+    if (!PROGRESS_HOMEWORK_STATUSES.has(homeworkStatus)) throw fail("invalid_progress_entry");
+    if (note.length > 1000) throw fail("invalid_progress_entry");
+    await requireRoles(user, ["clinician"], "cbt.progress.add", "assessment", sessionId);
+    const loaded = await loadCbtSession(sessionId);
+    if (!loaded) throw fail("assessment_not_found", 404);
+    const protocol = await loadCbtProtocol(sessionId);
+    if (!protocol) throw fail("protocol_not_found", 404);
+    if (protocol.status !== "approved") throw fail("protocol_not_approved", 409);
+    const goal = cbtGoalsFromProtocol(protocol).find((item) => item.goalKey === goalKey);
+    if (!goal) throw fail("invalid_progress_goal");
+    const created = rows<CbtProgressRow>(await database("assessment_cbt_progress?select=*", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        protocol_id: protocol.id,
+        goal_key: goal.goalKey,
+        goal_label: goal.goalLabel,
+        recorded_on: recordedOn,
+        score,
+        homework_status: homeworkStatus,
+        note: note || null,
+        created_by: user.id,
+      }),
+    }));
+    if (!created[0]) throw fail("storage_request_failed", 503);
+    return { entry: mapCbtProgress(created[0]) };
+  }
+
+  if (action === "cbt.progress.delete") {
+    const sessionId = typeof payload.sessionId === "string" ? payload.sessionId.trim() : "";
+    const entryId = typeof payload.entryId === "string" ? payload.entryId.trim() : "";
+    if (!UUID_PATTERN.test(sessionId) || !UUID_PATTERN.test(entryId)) throw fail("invalid_progress_entry");
+    await requireRoles(user, ["clinician"], "cbt.progress.delete", "assessment", sessionId);
+    const protocol = await loadCbtProtocol(sessionId);
+    if (!protocol) throw fail("protocol_not_found", 404);
+    const deleted = rows<{ id: string }>(await database(
+      `assessment_cbt_progress?id=eq.${entryId}&protocol_id=eq.${protocol.id}&select=id`,
+      { method: "DELETE", headers: { Prefer: "return=representation" } },
+    ));
+    return { deleted: deleted.length > 0 };
+  }
+
+  if (action === "templates.list") {
+    await requireRoles(user, ["clinician", "administrator"], "template.list", "cbt_template");
+    const params = new URLSearchParams({
+      select: "id,kind,target_group,title,body,is_active,created_by,updated_by,created_at,updated_at",
+      order: "kind.asc,target_group.asc,title.asc",
+      limit: "300",
+    });
+    return { templates: rows<CbtTemplateRow>(await database(`assessment_cbt_templates?${params}`)).map(mapCbtTemplate) };
+  }
+
+  if (action === "templates.save") {
+    const id = typeof payload.id === "string" ? payload.id.trim() : "";
+    if (id && !UUID_PATTERN.test(id)) throw fail("invalid_template");
+    const kind = typeof payload.kind === "string" ? payload.kind.trim() : "";
+    const targetGroup = typeof payload.targetGroup === "string" ? payload.targetGroup.trim() : "";
+    const title = typeof payload.title === "string" ? payload.title.trim() : "";
+    const bodyLines = readCbtList(payload.body, 20, 400);
+    if (!TEMPLATE_KINDS.has(kind) || !TEMPLATE_GROUPS.has(targetGroup) || title.length < 1 || title.length > 200 || bodyLines.length < 1) {
+      throw fail("invalid_template");
+    }
+    const body = bodyLines.join("\n");
+    if (body.length > 4000) throw fail("invalid_template");
+    await requireRoles(user, ["clinician", "administrator"], id ? "template.update" : "template.create", "cbt_template", id || null);
+    const nowIso = new Date().toISOString();
+    if (id) {
+      const updated = rows<CbtTemplateRow>(await database(`assessment_cbt_templates?id=eq.${id}&select=*`, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          kind,
+          target_group: targetGroup,
+          title,
+          body,
+          updated_by: user.id,
+          updated_at: nowIso,
+        }),
+      }));
+      if (!updated[0]) throw fail("template_not_found", 404);
+      return { template: mapCbtTemplate(updated[0]) };
+    }
+    const created = rows<CbtTemplateRow>(await database("assessment_cbt_templates?select=*", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        kind,
+        target_group: targetGroup,
+        title,
+        body,
+        is_active: true,
+        created_by: user.id,
+        updated_by: user.id,
+        created_at: nowIso,
+        updated_at: nowIso,
+      }),
+    }));
+    if (!created[0]) throw fail("storage_request_failed", 503);
+    return { template: mapCbtTemplate(created[0]) };
+  }
+
+  if (action === "templates.set-active") {
+    const id = typeof payload.id === "string" ? payload.id.trim() : "";
+    if (!UUID_PATTERN.test(id) || typeof payload.active !== "boolean") throw fail("invalid_template");
+    await requireRoles(user, ["clinician", "administrator"], "template.set_active", "cbt_template", id);
+    const updated = rows<CbtTemplateRow>(await database(`assessment_cbt_templates?id=eq.${id}&select=*`, {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        is_active: payload.active,
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      }),
+    }));
+    if (!updated[0]) throw fail("template_not_found", 404);
+    return { template: mapCbtTemplate(updated[0]) };
+  }
+
+  if (action === "cbt.reminder.send") {
+    const protocolId = typeof payload.protocolId === "string" ? payload.protocolId.trim() : "";
+    if (!UUID_PATTERN.test(protocolId)) throw fail("invalid_protocol_id");
+    await requireRoles(user, ["clinician"], "cbt.reminder.send", "cbt_protocol", protocolId);
+    if (!emailDeliveryActive()) throw fail("email_delivery_not_active", 503);
+    const protocols = rows<Record<string, unknown>>(await database(
+      `assessment_cbt_protocols?select=id,assessment_session_id,status,approved_by,review_due_date&id=eq.${protocolId}&limit=1`,
+    ));
+    const protocol = protocols[0];
+    if (!protocol) throw fail("protocol_not_found", 404);
+    if (protocol.status !== "approved") throw fail("protocol_not_approved", 409);
+    const sessions = rows<Record<string, unknown>>(await database(
+      `assessment_sessions?select=id,report_id,status,expires_at&id=eq.${String(protocol.assessment_session_id)}&limit=1`,
+    ));
+    const session = sessions[0];
+    if (
+      !session || session.status !== "completed" ||
+      new Date(String(session.expires_at)).getTime() <= Date.now()
+    ) throw fail("assessment_not_found", 404);
+    const approvedBy = typeof protocol.approved_by === "string" ? protocol.approved_by : "";
+    const recipient = await authUserEmail(approvedBy);
+    if (!recipient) throw fail("reminder_recipient_unavailable", 409);
+    const reviewLabel = formatCbtDateLabel(String(protocol.review_due_date || ""));
+    await sendEmail(
+      recipient,
+      "یادآوری بازبینی پروتکل CBT",
+      [
+        "سلام،",
+        "موعد بازبینی یک پروتکل تأییدشدهٔ CBT نزدیک یا سررسید شده است.",
+        `تاریخ بازبینی: ${reviewLabel}`,
+        session.report_id ? `شناسهٔ ارزیابی: ${String(session.report_id)}` : `شناسهٔ داخلی پرونده: ${String(session.id)}`,
+        `برای مشاهده و بازبینی پرونده وارد پنل کارکنان شوید: ${STAFF_APP_URL}`,
+        "این پیام فقط یادآور است و محتوای بالینی ندارد.",
+      ].join("\n"),
+    );
+    return { sent: true, sentAt: new Date().toISOString() };
   }
 
   throw fail("unknown_action", 404);

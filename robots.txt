@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /data/credentials-admin.json
 Disallow: /report.html
+Disallow: /protocol.html
 Disallow: /assessment-admin.html
 
 Sitemap: https://drnahaly.ir/sitemap.xml
