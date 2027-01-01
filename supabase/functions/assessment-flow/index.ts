@@ -202,7 +202,10 @@ function isScoringReady(instrument: Instrument): boolean {
   ) return false;
 
   return instrument.questions.every((question) =>
-    question.options.every((option) => Number.isInteger(option.value) && option.value >= (minimum as number) && option.value <= (maximum as number))
+    question.options.every((option) =>
+      typeof option.value === "number" && Number.isInteger(option.value) &&
+      option.value >= (minimum as number) && option.value <= (maximum as number)
+    )
   );
 }
 
