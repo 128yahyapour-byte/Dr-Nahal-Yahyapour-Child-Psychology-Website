@@ -781,7 +781,7 @@
       <a class="brand" href="${prefix}index.html" aria-label="نهال یحیی‌پور، صفحه اصلی"><span class="brand-mark" aria-hidden="true">ن</span><span class="brand-name">نهال یحیی‌پور<small>روان‌شناسی کودک و بزرگسال</small></span></a>
       <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="باز کردن منو"><span></span><span></span></button>
       <nav class="site-nav" id="site-nav" aria-label="منوی اصلی">
-        <a href="${prefix}index.html#paths">مسیرها</a><a href="${prefix}services.html">خدمات</a><a href="${prefix}index.html#process">روند گفت‌وگو</a><a href="${prefix}about.html">درباره من</a><a href="${prefix}screening.html">تست‌های روان‌شناختی</a><a href="${prefix}resources.html">منابع</a><a href="${prefix}referrals.html">برای همکاران</a><a href="${prefix}index.html#booking">تماس با من</a>
+        <a href="${prefix}index.html#paths">مسیرها</a><a href="${prefix}services.html">خدمات</a><a href="${prefix}index.html#process">روند گفت‌وگو</a><a href="${prefix}about.html">درباره من</a><a href="${prefix}screening.html">آزمون‌های روان‌شناختی</a><a href="${prefix}resources.html">منابع</a><a href="${prefix}referrals.html">برای همکاران</a><a href="${prefix}index.html#booking">تماس با من</a>
       </nav>
       <div class="nav-actions">
         <a class="nav-phone" href="tel:+989330962728" aria-label="تماس تلفنی با نهال یحیی‌پور"><bdi dir="ltr">۰۹۳۳ ۰۹۶ ۲۷۲۸</bdi></a>
@@ -813,7 +813,7 @@
   <footer class="site-footer">
     <div class="wrap footer-main">
       <div class="footer-brand"><a class="brand" href="${prefix}index.html"><span class="brand-mark" aria-hidden="true">ن</span><span class="brand-name">نهال یحیی‌پور<small>شماره نظام روان‌شناسی: ۶۱۵۲۴</small></span></a><p>راهی برای شروع گفت‌وگو، نه وعده‌ی نتیجه‌ی فوری.</p></div>
-      <div class="footer-links"><h2>مسیرها</h2><a href="${prefix}services.html">خدمات</a><a href="${prefix}for-children.html">برای فرزندم نگرانم</a><a href="${prefix}for-adults.html">برای خودم آماده‌ام</a><a href="${prefix}about.html">درباره من</a><a href="${prefix}referrals.html">برای همکاران</a><a href="${prefix}screening.html">تست‌های روان‌شناختی</a><a href="${prefix}resources.html">منابع</a></div>
+      <div class="footer-links"><h2>مسیرها</h2><a href="${prefix}services.html">خدمات</a><a href="${prefix}for-children.html">برای فرزندم نگرانم</a><a href="${prefix}for-adults.html">برای خودم آماده‌ام</a><a href="${prefix}about.html">درباره من</a><a href="${prefix}referrals.html">برای همکاران</a><a href="${prefix}screening.html">آزمون‌های روان‌شناختی</a><a href="${prefix}resources.html">منابع</a></div>
       <div class="footer-links"><h2>راه‌های ارتباط</h2><a class="contact-link" href="tel:+989330962728"><span>تلفن <bdi>۰۹۳۳ ۰۹۶ ۲۷۲۸</bdi></span></a><a class="contact-link" href="https://wa.me/989330962728" target="_blank" rel="noopener noreferrer"><span>واتس‌اپ</span></a><a class="contact-link" href="https://www.instagram.com/nahalyahyapoor/" target="_blank" rel="noopener noreferrer"><span>اینستاگرام</span></a><a class="contact-link" href="https://t.me/Nahal_yhp" target="_blank" rel="noopener noreferrer"><span>تلگرام</span></a></div>
     </div>
     <div class="wrap footer-bottom"><p>اطلاعات این وب‌سایت جایگزین ارزیابی یا درمان تخصصی نیست.</p><a href="#top">بازگشت به بالا ↑</a><p class="footer-credit">طراحی شده توسط <bdi dir="ltr">۱۲۸Y</bdi></p></div>

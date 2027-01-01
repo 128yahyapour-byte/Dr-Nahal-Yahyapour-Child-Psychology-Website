@@ -17,7 +17,7 @@ A Persian, right-to-left website for prospective child/family and adult mental-h
 - `resources.html` — a non-diagnostic sleep observation checklist and short preparation prompts.
 - `referrals.html` — safe first-contact guidance for colleagues; explicitly not a secure case-transfer or referral-management system.
 
-The shared header and footer link to the existing routes and home-page sections. The assessment route is named «تست‌های روان‌شناختی» in navigation, footer, buttons, and SEO metadata; clinically accurate references to screening remain in explanatory copy. Primary booking actions return to the four-question form on the home page.
+The shared header and footer link to the existing routes and home-page sections. The assessment route is named «آزمون‌های روان‌شناختی» in navigation, footer, buttons, and SEO metadata; clinically accurate references to screening remain in explanatory copy. Primary booking actions return to the four-question form on the home page.
 
 ## Main user journeys
 
@@ -30,7 +30,7 @@ The shared header and footer link to the existing routes and home-page sections.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────┐
-│ هویت     مسیرها / روند / آشنایی / تست‌ها / منابع / همکاران / تماس  │
+│ هویت     مسیرها / روند / آشنایی / آزمون‌ها / منابع / همکاران / تماس  │
 ├─────────────────────────────────────────────────────────────────────┤
 │ شناخت بهتر کودک، خانواده و خودمان؛ آغاز مسیری آگاهانه‌تر             │
 │ ارزیابی روان‌شناختی، مشاوره و خدمات تخصصی برای شناخت چالش‌ها         │
