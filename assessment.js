@@ -297,26 +297,11 @@
         detail.textContent = detailParts.join(" · ");
         card.append(detail);
       }
-      if (tool.publicLimitations) {
-        const limitation = document.createElement("p");
-        limitation.className = "field-hint assessment-tool-detail";
-        limitation.textContent = `محدودیت: ${tool.publicLimitations}`;
-        card.append(limitation);
-      }
       if (tool.publicAttribution) {
         const attribution = document.createElement("p");
         attribution.className = "field-hint assessment-tool-detail";
         attribution.textContent = `انتساب: ${tool.publicAttribution}`;
         card.append(attribution);
-      }
-
-      if (tool.source) {
-        const source = document.createElement("a");
-        source.href = tool.source;
-        source.target = "_blank";
-        source.rel = "noopener noreferrer";
-        source.textContent = "مشاهدهٔ منبع";
-        card.append(source);
       }
 
       const hasEligibleAges = Array.isArray(tool.ageBands) && tool.ageBands.length > 0;
